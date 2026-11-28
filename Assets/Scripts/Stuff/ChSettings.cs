@@ -59,6 +59,9 @@ public class ChSettings : ScriptableObject
 	public float HoldMoveSpeed = 1f;
 	public float HoldMoveAcceleration = 0.2f;
 
+	[Tooltip("Kde se objeví výkal, vůči ArmSphere. x je ve směru natočení postavy (jako HoldPosition).")]
+	public Vector2 WastePosition;
+
 	[Tooltip("Max. rychlost hodu [m/s] - platí pro lehké předměty.")]
 	public float ThrowMaxSpeed = 11f;
 	[Tooltip("Síla hodu: těžší předměty letí nejvýš ThrowPower/√m [m/s] (omezená energie hodu, m·v² ≤ ThrowPower²).")]

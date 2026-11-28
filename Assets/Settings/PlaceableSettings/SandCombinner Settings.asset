@@ -16,6 +16,7 @@ MonoBehaviour:
     type: 3}
   Icon: {fileID: 0}
   IconOrder: 0
+  SimMaterial: 255
   HasSubPlaceables: 1
   Unseparable: 0
   AutoAtachRB: 0
@@ -41,6 +42,7 @@ MonoBehaviour:
   ContactDmgPerFrame: 0
   MaxHealth: 0
   DamageResistances: []
+  EnergySettings: {fileID: 0}
   ActivityAnimation:
     serializedVersion: 2
     m_Curve: []

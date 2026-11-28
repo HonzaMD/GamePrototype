@@ -157,8 +157,8 @@
     <Compile Include="Assets\Scripts\Utils\SpConnectionFinder.cs" />
     <Compile Include="Assets\Scripts\Stuff\ChSettings.cs" />
     <Compile Include="Assets\Scripts\Stuff\Cannon.cs" />
-    <Compile Include="Assets\Scripts\Stuff\ChLegsArms.Forces.cs" />
     <Compile Include="Assets\Scripts\Bases\StickyRingBase.cs" />
+    <Compile Include="Assets\Scripts\Stuff\ChLegsArms.Forces.cs" />
     <Compile Include="Assets\Scripts\Utils\ListPool.cs" />
     <Compile Include="Assets\Scripts\Stuff\DirtFactory.cs" />
     <Compile Include="Assets\Scripts\Map\CellSims\CellSimDebug.cs" />

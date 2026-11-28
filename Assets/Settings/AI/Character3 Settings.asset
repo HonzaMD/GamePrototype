@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxSpeed: 5
   maxAcceleration: 0.3
+  maxSpeedFloat: 7
+  maxAccelerationFloat: 0.1
   jumpHeight: 1.2
+  maxSpeedAir: 0
   LegTimeout: 6.5
   LegForce: 1.5
   LegForceDampening: 0.3
@@ -22,9 +25,11 @@ MonoBehaviour:
   DragCoef: 1
   ArmInForceCoef: 2.5
   maxGroundAngle: 40
-  monsterMoveOnGround: 1
   DefaultMovementMode: 0
   HoldPosition: {x: 0.47, y: 0}
   HoldType: 7
   HoldMoveSpeed: 4
   HoldMoveAcceleration: 1.5
+  WastePosition: {x: -0.2, y: -0.4}
+  ThrowMaxSpeed: 11
+  ThrowPower: 20

@@ -84,6 +84,7 @@ public class Character3 : ChLegsArms, IActiveObject, IHasInventory
         inventory.StoreProto(Game.Instance.PrefabsStore.DirtBuilder, 1);
         inventory.SetQuickSlot(-3, Game.Instance.PrefabsStore.DirtBuilder);
         inventory.StoreProto(Game.Instance.PrefabsStore.Fruit, 4);
+        inventory.StoreProto(Game.Instance.PrefabsStore.Shit, 14);
     }
 
     // Vstup vzorkuje InputController, prezentaci pro hrace si od postavy vola taky on
@@ -445,7 +446,14 @@ public class Character3 : ChLegsArms, IActiveObject, IHasInventory
     public void Shit()
     {
         if (!Status.Shit(50))
+        {
             Announce(Announcements.CantDoNow, AnnounceStyle.Warning);
+            return;
+        }
+        Vector3 pos = ArmSphere.transform.position + new Vector3(Settings.WastePosition.x * lastXOrientation, Settings.WastePosition.y, 0);
+        var shit = Game.Instance.PrefabsStore.Shit.Create(placeable.LevelGroup, pos, map);
+        if (shit.Rigidbody)
+            shit.Rigidbody.linearVelocity = placeable.Velocity;
     }
 
     public override void ReportNotEnoughEnergy() => Announce(Announcements.NotEnoughEnergy, AnnounceStyle.Warning);
