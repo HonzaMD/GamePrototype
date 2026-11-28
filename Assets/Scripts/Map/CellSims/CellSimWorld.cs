@@ -30,6 +30,8 @@ namespace Assets.Scripts.Map.CellSims
     public sealed class CellSimWorld : IDisposable
     {
         public const byte DirtMask = (byte)MaterialFlags.Dirt;
+        // Všechny definované flagy. Inspector při "Everything" uloží ~0 (255) — maskovat tímhle.
+        public const MaterialFlags AllFlags = MaterialFlags.WaterBlock | MaterialFlags.Dirt;
 
         public readonly Map Map;
         public readonly int Width;

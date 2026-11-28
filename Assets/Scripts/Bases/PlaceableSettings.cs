@@ -119,5 +119,10 @@ namespace Assets.Scripts.Bases
         public ParticleEffect HitEffect;
         [Tooltip("Particle effect prefab pri smrti. Null = zadny efekt")]
         public ParticleEffect DeathEffect;
+
+        private void OnValidate()
+        {
+            SimMaterial &= CellSimWorld.AllFlags;
+        }
     }
 }
