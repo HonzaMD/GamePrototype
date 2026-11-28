@@ -68,6 +68,16 @@ namespace Assets.Scripts.Stuff
 
         private static readonly List<GrowthCandidate> candidates = new List<GrowthCandidate>();
 
+        private struct FruitCandidate
+        {
+            public TreeTrunk Segment;
+            public float Weight;
+        }
+
+        private static readonly List<FruitCandidate> fruitCandidates = new List<FruitCandidate>();
+        private static readonly List<TreeTrunk> roots = new List<TreeTrunk>();
+        private int fruitTick;
+
         protected override void AfterMapPlaced(Map.Map map, bool goesFromInventory)
         {
             ApplyThicknessScale(thicknessLevel);
@@ -120,6 +130,7 @@ namespace Assets.Scripts.Stuff
             UndergroundBalance = 0;
             IsUnderground = false;
             myBranch = null;
+            fruitTick = 0;
             if (thicknessLevel > 1)
             {
                 thicknessLevel = 1;
@@ -156,6 +167,12 @@ namespace Assets.Scripts.Stuff
 
             if (SegmentCount < TreeSettings.MaxSegments)
                 TryGrow();
+
+            if (TreeSettings.FruitPrefab != null && ++fruitTick >= TreeSettings.FruitTickInterval)
+            {
+                fruitTick = 0;
+                TryGrowFruit();
+            }
 
             if (isGrowing)
                 this.Plan(TreeSettings.GetGrowthDelay());
@@ -394,6 +411,187 @@ namespace Assets.Scripts.Stuff
             if (!direct)
             {
                 CreateBranchVisual(newTrunk, parentTrunk, direction, isDiagonal);
+            }
+        }
+
+        // Plody
+
+        private void TryGrowFruit()
+        {
+            var map = GetMap();
+            fruitCandidates.Clear();
+            roots.Clear();
+            int aboveGround = 0;
+            int fruitCount = 0;
+            float totalWeight = 0f;
+
+            CollectFruitInfo(this, map, ref aboveGround, ref fruitCount, ref totalWeight);
+
+            if (totalWeight > 0f && Random.value < GetFruitChance(map, aboveGround, fruitCount))
+            {
+                CreateFruit(PickFruitSegment(totalWeight), map);
+                PayForFruit(map);
+            }
+
+            fruitCandidates.Clear();
+            roots.Clear();
+        }
+
+        private void CollectFruitInfo(TreeTrunk node, Map.Map map, ref int aboveGround, ref int fruitCount, ref float totalWeight)
+        {
+            if (node.IsUnderground)
+            {
+                roots.Add(node);
+            }
+            else
+            {
+                aboveGround++;
+                if (HasFruit(node))
+                {
+                    fruitCount++;
+                }
+                else
+                {
+                    float weight = GetFruitPlaceWeight(node, map);
+                    if (weight > 0f)
+                    {
+                        fruitCandidates.Add(new FruitCandidate { Segment = node, Weight = weight });
+                        totalWeight += weight;
+                    }
+                }
+            }
+
+            var child = node.FirstChild;
+            while (child != null)
+            {
+                CollectFruitInfo(child, map, ref aboveGround, ref fruitCount, ref totalWeight);
+                child = child.NextSibling;
+            }
+        }
+
+        // Plod = pripojeny RbJoint na Ksid.Fruit. Utrzeny/sebrany plod spoj zrusi, neni treba nic pamatovat.
+        private static bool HasFruit(TreeTrunk node)
+        {
+            var t = node.ParentForConnections;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                if (t.GetChild(i).TryGetComponent(out RbJoint j) && j.IsConnected && j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Fruit))
+                    return true;
+            }
+            return false;
+        }
+
+        // Pod segmentem musi byt volna bunka. Preferovany je nevertikalni predposledni segment.
+        private float GetFruitPlaceWeight(TreeTrunk node, Map.Map map)
+        {
+            var below = map.GetCellBlocking(node.Pivot + Dir8.Down.ToVector());
+            if (below.HasSubFlag(SubCellFlags.Part, node.CellZ))
+                return 0f;
+
+            bool vertical = node.Direction == Dir8.Up || node.Direction == Dir8.Down;
+            bool preferred = node.Parent != null && !vertical && HasLeafChild(node);
+            return preferred ? TreeSettings.FruitPreferredWeight : TreeSettings.FruitOtherWeight;
+        }
+
+        private static bool HasLeafChild(TreeTrunk node)
+        {
+            var child = node.FirstChild;
+            while (child != null)
+            {
+                if (child.FirstChild == null)
+                    return true;
+                child = child.NextSibling;
+            }
+            return false;
+        }
+
+        // Navrh, konstanty se budou ladit
+        private float GetFruitChance(Map.Map map, int aboveGround, int fruitCount)
+        {
+            var s = TreeSettings;
+            float size = Mathf.Clamp01((float)(aboveGround - s.FruitMinSegments) / Mathf.Max(1, s.FruitFullSegments - s.FruitMinSegments));
+            if (size <= 0f)
+                return 0f;
+
+            // Raw: dluh v jednom koreni snizi soucet
+            int elements = 0;
+            foreach (var root in roots)
+                elements += map.CellSim.GetElementRaw(map.WorldToCell(root.Center));
+
+            float p = Mathf.Clamp01(s.FruitBaseChance * size * Mathf.Pow(s.FruitCountDecay, fruitCount));
+            return ApplyElementFactor(p, elements / s.FruitElementsPerRoll);
+        }
+
+        // rolls = elementy / FruitElementsPerRoll
+        //  rolls >= 1: tolik hodu kostkou se sanci p
+        //  0..1:       p * lerp(Zero, 1, rolls)
+        //  < 0:        p * Zero * (Debt/Zero)^(-rolls) — pri -1 vyjde p * Debt
+        private float ApplyElementFactor(float p, float rolls)
+        {
+            var s = TreeSettings;
+            if (rolls >= 1f)
+                return 1f - Mathf.Pow(1f - p, rolls);
+            if (rolls >= 0f)
+                return p * Mathf.Lerp(s.FruitZeroElementFactor, 1f, rolls);
+            return p * s.FruitZeroElementFactor * Mathf.Pow(s.FruitDebtElementFactor / s.FruitZeroElementFactor, -rolls);
+        }
+
+        private static TreeTrunk PickFruitSegment(float totalWeight)
+        {
+            float roll = Random.Range(0f, totalWeight);
+            float cumulative = 0f;
+            for (int i = 0; i < fruitCandidates.Count; i++)
+            {
+                cumulative += fruitCandidates[i].Weight;
+                if (roll <= cumulative)
+                    return fruitCandidates[i].Segment;
+            }
+            return fruitCandidates[fruitCandidates.Count - 1].Segment;
+        }
+
+        private void CreateFruit(TreeTrunk segment, Map.Map map)
+        {
+            var s = TreeSettings;
+            var prefab = s.FruitPrefab;
+
+            // Plod pod spodkem vetve: polomer valce kmene (mesh r = 0.5 * scale) + FruitGap + polomer plodu.
+            // U diagonaly je spodek pod osou dal o sqrt(2).
+            float trunkR = 0.5f * (s.ScaleConstant + (segment.thicknessLevel - 1) * s.ScalePerLevel);
+            if (segment.Direction.IsDiagonal())
+                trunkR *= 1.4142136f;
+            float fruitR = prefab.Size.y * 0.5f;
+
+            Vector2 center = segment.Center + Vector2.down * (trunkR + s.FruitGap + fruitR);
+            var pos = (center - prefab.PosOffset - prefab.Size * 0.5f).AddZ(segment.transform.position.z);
+
+            var fruit = prefab.CreateWithotInit(LevelGroup, pos);
+            fruit.Init(map);
+
+            // Plod visi dynamicky na FixedJointu, kmen dostane kinematicke RB (HasActiveRB zustane false)
+            fruit.AttachRigidBody(true, false);
+            segment.CreateRbJoint(fruit).SetupRb();
+        }
+
+        // Cena rovnym dilem z korenu s elementy, jinak ze vsech korenu (muze jit do zaporu). Bez korenu zdarma.
+        private void PayForFruit(Map.Map map)
+        {
+            if (roots.Count == 0)
+                return;
+
+            var cellSim = map.CellSim;
+            int paying = 0;
+            foreach (var root in roots)
+            {
+                if (cellSim.GetElement(map.WorldToCell(root.Center)) > 0)
+                    paying++;
+            }
+
+            int share = Mathf.CeilToInt((float)TreeSettings.FruitCost / (paying > 0 ? paying : roots.Count));
+            foreach (var root in roots)
+            {
+                var cell = map.WorldToCell(root.Center);
+                if (paying == 0 || cellSim.GetElement(cell) > 0)
+                    cellSim.AddElement(cell, -share);
             }
         }
 

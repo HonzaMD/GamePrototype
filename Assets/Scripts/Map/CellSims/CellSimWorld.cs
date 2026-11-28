@@ -82,6 +82,13 @@ namespace Assets.Scripts.Map.CellSims
             return v < 0 ? 0 : v;
         }
 
+        // Bez clampu na 0 — vidi i dluh (zaporny ucetni stav)
+        public int GetElementRaw(Vector2Int pos)
+        {
+            if ((uint)pos.x >= (uint)Width || (uint)pos.y >= (uint)Height) return 0;
+            return elementPublic[pos.y * Width + pos.x];
+        }
+
         public void SetElement(Vector2Int pos, int value)
         {
             if ((uint)pos.x >= (uint)Width || (uint)pos.y >= (uint)Height) return;

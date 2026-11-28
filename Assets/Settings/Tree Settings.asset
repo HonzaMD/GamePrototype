@@ -30,3 +30,5 @@ MonoBehaviour:
   MaxThicknessLevel: 5
   ScaleConstant: 0.1
   ScalePerLevel: 0.05
+  FruitPrefab: {fileID: 7849347726978654617, guid: 8c4193cc61961d443a1e05a7e82e553c,
+    type: 3}

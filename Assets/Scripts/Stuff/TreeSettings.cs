@@ -40,6 +40,32 @@ namespace Assets.Scripts.Stuff
         public float ScaleConstant = 0.03f;
         public float ScalePerLevel = 0.07f;
 
+        [Header("Plody")]
+        public Placeable FruitPrefab;
+        [Tooltip("Pokus o plod kazdy N-ty tick rustu")]
+        public int FruitTickInterval = 10;
+        public float FruitBaseChance = 0.3f;
+        [Tooltip("Pod timto poctem nadzemnich segmentu strom neplodi")]
+        public int FruitMinSegments = 8;
+        [Tooltip("Od tohoto poctu nadzemnich segmentu je faktor velikosti 1")]
+        public int FruitFullSegments = 18;
+        [Tooltip("Sance * FruitCountDecay^pocetPlodu")]
+        public float FruitCountDecay = 0.5f;
+        [Tooltip("Elementy na jeden hod: pri N elementech sance p, pri 2N jako 2 hody atd.")]
+        public float FruitElementsPerRoll = 10f;
+        [Tooltip("Nasobic sance pri 0 elementech (mezi 0 a N linearne)")]
+        public float FruitZeroElementFactor = 0.02f;
+        [Tooltip("Nasobic sance pri -N elementech (pod 0 exponencialne)")]
+        public float FruitDebtElementFactor = 0.002f;
+        [Tooltip("Cena plodu v elementech, rovnym dilem z korenu")]
+        public int FruitCost = 6;
+        [Tooltip("Vaha mista: nevertikalni predposledni segment")]
+        public float FruitPreferredWeight = 1f;
+        [Tooltip("Vaha mista: ostatni segmenty")]
+        public float FruitOtherWeight = 0.1f;
+        [Tooltip("Mezera mezi spodkem vetve a plodem")]
+        public float FruitGap = 0.1f;
+
         public float GetGrowthDelay() => GrowthInterval + Random.Range(-GrowthIntervalRandom, GrowthIntervalRandom);
 
         public int GetThicknessLevel(int segmentCount)
