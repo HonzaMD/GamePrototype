@@ -200,6 +200,7 @@
     <Compile Include="Assets\Scripts\Bases\Label.cs" />
     <Compile Include="Assets\Scripts\Map\Cell.cs" />
     <Compile Include="Assets\Scripts\Map\OBBCellTest.cs" />
+    <Compile Include="Assets\Scripts\Core\DebugModes.cs" />
     <Compile Include="Assets\Scripts\Bases\IActiveObject.cs" />
     <Compile Include="Assets\Scripts\Core\MovingObjects.cs" />
     <Compile Include="Assets\Scripts\Bases\Trigger.cs" />

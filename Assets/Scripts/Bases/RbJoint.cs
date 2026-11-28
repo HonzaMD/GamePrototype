@@ -41,8 +41,11 @@ namespace Assets.Scripts.Bases
         {
             state = value;
             OtherConnectable.state = value;
-            ActiveDebugLine();
-            OtherConnectable.ActiveDebugLine();
+            if (DebugModes.Mode == DebugMode.RbJoint)
+            {
+                ActiveDebugLine();
+                OtherConnectable.ActiveDebugLine();
+            }
         }
 
         public void EnableRbjCleanup(IHasRbJointCleanup owner) => cleanupOwner = owner;
@@ -228,6 +231,19 @@ namespace Assets.Scripts.Bases
         }
 
         private void DeactivateDebugLine() => GetComponent<LineRenderer>().enabled = false;
+
+        // Pri zapnuti/vypnuti debug rezimu RbJoint. Jen na stisk klavesy, FindObjectsByType nevadi.
+        internal static void RefreshDebugLines()
+        {
+            bool active = DebugModes.Mode == DebugMode.RbJoint;
+            foreach (var j in FindObjectsByType<RbJoint>(FindObjectsSortMode.None))
+            {
+                if (active && j.state != State.None && j.MyObj && j.OtherObj)
+                    j.ActiveDebugLine();
+                else
+                    j.DeactivateDebugLine();
+            }
+        }
     }
 
     public interface IHasRbJointCleanup

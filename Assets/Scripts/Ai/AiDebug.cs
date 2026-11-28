@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using Assets.Scripts.Core;
 using UnityEngine;
 
 namespace Assets.Scripts.Ai
 {
     // LADENI AI: cary v hernim okne (LineRenderery z PrefabsStore.DebugVisibility, poolovane).
-    // Toggle klavesa F8. Prisery cary posilaji v GameUpdate (Line), Render z Game.Update po
+    // Zapina se pres DebugModes (F8/F9). Prisery cary posilaji v GameUpdate (Line), Render z Game.Update po
     // UpdateObjects schova, co se tento frame nepouzilo. Zakomentuj volani Render a vrstva zmizi.
     //   zelena  - GoToward: cara k cili rozkazu
     //   cervena - aktivni nedosazitelna mista (MarkUnreachable)
@@ -13,7 +14,6 @@ namespace Assets.Scripts.Ai
     //   modra   - letec: pozadovana rychlost
     public static class AiDebug
     {
-        private const KeyCode ToggleKey = KeyCode.F8;
         private const float DebugZ = -0.75f;     // bliz ke kamere nez hraci rovina (CellSimDebug -0.7)
         private const float DebugZBack = -0.72f; // vrstva za hlavnimi carami
         private const float Width = 0.03f;
@@ -21,7 +21,7 @@ namespace Assets.Scripts.Ai
         public const float SenseMaxAge = 2f;    // [s]
         public static readonly Color SenseColor = new Color(1f, 1f, 0.55f);
 
-        public static bool Active { get; private set; }
+        public static bool Active => DebugModes.Mode == DebugMode.MonsterAi;
 
         private static readonly List<LineRenderer> lines = new();
         private static int used;        // tento frame
@@ -46,8 +46,6 @@ namespace Assets.Scripts.Ai
         // Vola se kazdy frame z Game.Update po UpdateObjects.
         public static void Render()
         {
-            if (Input.GetKeyDown(ToggleKey))
-                Active = !Active;
             if (Active && Game.Instance.IsPaused)
                 return;     // v pauze se UpdateObjects nevola - nech cary z posledniho framu
 

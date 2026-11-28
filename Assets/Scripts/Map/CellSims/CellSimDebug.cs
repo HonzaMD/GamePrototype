@@ -12,7 +12,7 @@ namespace Assets.Scripts.Map.CellSims
     /// z Game.Update. Zakomentuj ten jeden řádek a celá vrstva zmizí (žádné jiné
     /// místo na ni neodkazuje, žádné objekty v editoru).
     ///
-    /// Toggle klávesa: F9. Vykresluje jen aktivní svět
+    /// Zapíná se přes DebugModes (F8/F9). Vykresluje jen aktivní svět
     /// (Game.Instance.MapWorlds.SelectedMap); při přepnutí světa se textury
     /// přealokují na rozměry nové mapy. Základní chyby setupu se hlásí výjimkou.
     ///
@@ -23,8 +23,6 @@ namespace Assets.Scripts.Map.CellSims
         // ===================== KONFIGURACE (jen kódem) =====================
 
         public enum Scale { Linear = 0, Log = 1, Sqrt = 2 }
-
-        private const KeyCode ToggleKey = KeyCode.F9;
 
         /// <summary>Z rovina overlaye — blíž ke kameře (-Z) než hrací rovina, ať je navrchu.</summary>
         private const float DebugZ = -0.7f;
@@ -76,7 +74,6 @@ namespace Assets.Scripts.Map.CellSims
 
         // ===================== STAV =====================
 
-        private static bool active;
         private static Material material;
         private static Mesh quad;
         private static Texture2D[] textures;
@@ -100,12 +97,10 @@ namespace Assets.Scripts.Map.CellSims
 
         // ===================== ENTRY POINT =====================
 
-        /// <summary>Volá se každý frame z Game.Update. Sám si řeší toggle i lazy init.</summary>
+        /// <summary>Volá se každý frame z Game.Update. Sám si řeší lazy init.</summary>
         public static void Render()
         {
-            if (Input.GetKeyDown(ToggleKey))
-                active = !active;
-            if (!active) return;
+            if (DebugModes.Mode != DebugMode.CellSim) return;
 
             var map = Game.Instance?.MapWorlds?.SelectedMap
                 ?? throw new InvalidOperationException("CellSimDebug: není aktivní svět (SelectedMap == null).");

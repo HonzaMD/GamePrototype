@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Assets.Scripts.Core;
 using UnityEngine;
 
 namespace Assets.Scripts.Map.Visibility
@@ -87,7 +88,10 @@ namespace Assets.Scripts.Map.Visibility
             dcManager.TryCastDark(swCreateDcs);
 
             BuildMeshes();
-            //DrawDebug();
+            if (DebugModes.Mode == DebugMode.Visibility)
+                DrawDebug();
+            else if (debugMarkers2.Count > 0)
+                HideDebug();
             //DrawDebugOne();
         }
 
@@ -236,14 +240,19 @@ namespace Assets.Scripts.Map.Visibility
         #region DrawDebug
         Stack<GameObject> debugMarkers = new Stack<GameObject>();
         Stack<GameObject> debugMarkers2 = new Stack<GameObject>();
-        private void DrawDebug()
+        private void HideDebug()
         {
-            while (debugMarkers2.Count > 0) 
+            while (debugMarkers2.Count > 0)
             {
                 var dm = debugMarkers2.Pop();
                 dm.SetActive(false);
                 debugMarkers.Push(dm);
             }
+        }
+
+        private void DrawDebug()
+        {
+            HideDebug();
 
             for (int y = 0; y < sizeY; y++)
             {

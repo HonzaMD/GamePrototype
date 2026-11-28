@@ -123,9 +123,12 @@
                 <ui:Label enable-rich-text="false" class="ConsoleText" />
                 <ui:Label enable-rich-text="false" class="ConsoleText" />
             </ui:VisualElement>
-            <ui:VisualElement style="align-items: center; margin-top: 6px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; padding-left: 4px; background-color: rgba(107, 212, 110, 0.39);">
-                <ui:Label text="FPS:" class="FpsLabel" />
-                <ui:Label text="60" name="FpsLabel" class="FpsLabel" style="font-size: 26px; min-width: 54px;" />
+            <ui:VisualElement>
+                <ui:Label text="Dbg" name="DebugModeLabel" picking-mode="Ignore" class="DebugModeLabel" style="display: none;" />
+                <ui:VisualElement style="align-items: center; margin-top: 6px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; padding-left: 4px; background-color: rgba(107, 212, 110, 0.39);">
+                    <ui:Label text="FPS:" class="FpsLabel" />
+                    <ui:Label text="60" name="FpsLabel" class="FpsLabel" style="font-size: 26px; min-width: 54px;" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="itemDragElement" picking-mode="Ignore" style="position: absolute; width: 90px; height: 90px; translate: -195px 0; border-top-width: 5px; border-right-width: 5px; border-bottom-width: 5px; border-left-width: 5px;">

@@ -15,6 +15,8 @@ namespace Assets.Scripts.Core.Inventory
         public VisualTreeAsset ColumnTree;
 
         private UiLabel fpsLabel;
+        private UiLabel debugModeLabel;
+        private DebugMode shownDebugMode;
         private VisualElement console;
         private VisualElement inventory;
         private VisualElement quickSlots;
@@ -41,6 +43,9 @@ namespace Assets.Scripts.Core.Inventory
         {
             var doc = GetComponent<UIDocument>();
             fpsLabel = doc.rootVisualElement.Q<UiLabel>("FpsLabel");
+            debugModeLabel = doc.rootVisualElement.Q<UiLabel>("DebugModeLabel");
+            shownDebugMode = DebugMode.None;
+            debugModeLabel.style.display = DisplayStyle.None;
             console = doc.rootVisualElement.Q<VisualElement>("Console");
             inventory = doc.rootVisualElement.Q<VisualElement>("Inventory");
             quickSlots = doc.rootVisualElement.Q<VisualElement>("QuickSlots");
@@ -98,6 +103,13 @@ namespace Assets.Scripts.Core.Inventory
                 fpsLabel.text = NumberToString.Convert((int)(framesCount / fpsTimeStamp));
                 framesCount = 0;
                 fpsTimeStamp = 0;
+            }
+
+            if (shownDebugMode != DebugModes.Mode)
+            {
+                shownDebugMode = DebugModes.Mode;
+                debugModeLabel.text = DebugModes.Name;
+                debugModeLabel.style.display = shownDebugMode != DebugMode.None ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             if (Input.GetKeyDown(KeyCode.I))

@@ -20,6 +20,26 @@
     -unity-text-align: upper-center;
 }
 
+/* absolutne nad FPS, at sirka textu neposouva zbytek spodni rady */
+.DebugModeLabel {
+    position: absolute;
+    bottom: 100%;
+    right: 6px;
+    white-space: nowrap;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 2px;
+    padding-right: 6px;
+    padding-bottom: 2px;
+    padding-left: 6px;
+    background-color: rgba(212, 60, 50, 0.6);
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+    font-size: 14px;
+}
+
 .ConsoleText {
     padding-bottom: 0;
     color: rgb(0, 0, 0);

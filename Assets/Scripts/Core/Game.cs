@@ -189,10 +189,12 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
             updateTicker++;
         }
 
+        DebugModes.GameUpdate(); // F8/F9 prepina debug rezimy
+
         if (!FastMode)
         {
-            Assets.Scripts.Map.CellSims.CellSimDebug.Render(); // debug overlay cell sim (F9); zakomentuj = vypnuto
-            Assets.Scripts.Ai.AiDebug.Render();                // debug cary AI (F8); zakomentuj = vypnuto
+            Assets.Scripts.Map.CellSims.CellSimDebug.Render(); // debug overlay cell sim
+            Assets.Scripts.Ai.AiDebug.Render();                // debug cary AI
 
             using (markerCamera.Auto())
                 InputController.Camera.GameUpdate();
