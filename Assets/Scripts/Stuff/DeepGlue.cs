@@ -197,11 +197,7 @@ namespace Assets.Scripts.Stuff
 
         private static void AddEdge(Placeable a, Placeable b, EdgeKind kind, RbJoint joint)
         {
-            var la = a.SpLimits;
-            var lb = b.SpLimits;
-            float s = Mathf.Min(la.StretchLimit, lb.StretchLimit);
-            float c = Mathf.Min(la.CompressLimit, lb.CompressLimit);
-            float m = Mathf.Min(la.MomentLimit, lb.MomentLimit);
+            var (s, c, m) = RbJoint.CombineSpLimits(a, b);
             plannedEdges.Add(new EdgePlan
             {
                 a = a,

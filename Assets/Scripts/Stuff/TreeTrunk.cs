@@ -50,8 +50,9 @@ namespace Assets.Scripts.Stuff
         {
             get
             {
-                float m = thicknessLevel * thicknessLevel;
-                return (TreeSettings.BaseSpStretchLimit * m, TreeSettings.BaseSpCompressLimit * m, TreeSettings.BaseSpMomentLimit * m);
+                float f = Mathf.Pow(thicknessLevel, TreeSettings.SpForceExponent);
+                float m = Mathf.Pow(thicknessLevel, TreeSettings.SpMomentExponent);
+                return (TreeSettings.BaseSpStretchLimit * f, TreeSettings.BaseSpCompressLimit * f, TreeSettings.BaseSpMomentLimit * m);
             }
         }
 
@@ -539,33 +540,20 @@ namespace Assets.Scripts.Stuff
             t.localScale = ls;
         }
 
+        // Vsechny SP jointy uzlu (kmen, hlina, cokoli z SpConnectionFinder)
         private void UpdateJointLimits(SpInterface sp)
         {
-            var limits = SpLimits;
-
-            // Joint s parentem
-            if (Parent != null && Parent.SpNodeIndex != 0)
+            var t = ParentForConnections;
+            for (int i = 0; i < t.childCount; i++)
             {
-                var parentLimits = Parent.SpLimits;
-                sp.UpdateJointLimits(SpNodeIndex, Parent.SpNodeIndex,
-                    Mathf.Min(limits.StretchLimit, parentLimits.StretchLimit),
-                    Mathf.Min(limits.CompressLimit, parentLimits.CompressLimit),
-                    Mathf.Min(limits.MomentLimit, parentLimits.MomentLimit));
-            }
+                if (!t.GetChild(i).TryGetComponent(out RbJoint j) || (j.state & RbJoint.State.SpConnection) == 0)
+                    continue;
+                var other = j.OtherObj;
+                if (other.SpNodeIndex == 0)
+                    continue;
 
-            // Jointy s detmi
-            var child = FirstChild;
-            while (child != null)
-            {
-                if (child.SpNodeIndex != 0)
-                {
-                    var childLimits = child.SpLimits;
-                    sp.UpdateJointLimits(SpNodeIndex, child.SpNodeIndex,
-                        Mathf.Min(limits.StretchLimit, childLimits.StretchLimit),
-                        Mathf.Min(limits.CompressLimit, childLimits.CompressLimit),
-                        Mathf.Min(limits.MomentLimit, childLimits.MomentLimit));
-                }
-                child = child.NextSibling;
+                var (s, c, m) = RbJoint.CombineSpLimits(this, other);
+                sp.UpdateJointLimits(SpNodeIndex, other.SpNodeIndex, s, c, m);
             }
         }
 

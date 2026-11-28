@@ -29,6 +29,10 @@ namespace Assets.Scripts.Stuff
         public float BaseSpStretchLimit = 40f;
         public float BaseSpCompressLimit = 40f;
         public float BaseSpMomentLimit = 25f;
+        [Tooltip("Stretch/Compress limit = Base * level^exp")]
+        public float SpForceExponent = 2.5f;
+        [Tooltip("Moment limit = Base * level^exp")]
+        public float SpMomentExponent = 3f;
 
         [Header("Tloustka")]
         public int MaxThicknessLevel = 5;

@@ -278,7 +278,7 @@ namespace Assets.Scripts.Bases
                     Placeable target = targetLabel.PlaceableC;
                     if (target != null && target.TryFindClosestRbJoint(hitPosition, out RbJoint closest))
                     {
-                        float stretchLimit = MathF.Min(closest.MyObj.SpLimits.StretchLimit, closest.OtherObj.SpLimits.StretchLimit);
+                        float stretchLimit = RbJoint.CombineSpLimits(closest.MyObj, closest.OtherObj).StretchLimit;
                         if (stretchLimit < cutLimit)
                             closest.Disconnect();
                     }

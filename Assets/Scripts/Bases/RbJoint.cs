@@ -103,15 +103,33 @@ namespace Assets.Scripts.Bases
 
         public (float Breakforce, float BreakTorque) UnityLimits()
         {
-            var limits1 = MyObj.SpLimits;
-            var limits2 = OtherObj.SpLimits;
-            float breakForce = MathF.Min(
-                Math.Min(limits1.CompressLimit, limits2.CompressLimit),
-                Math.Min(limits1.StretchLimit, limits2.StretchLimit)
-                ) * PhysicsConsts.SpToRbLimitsMultiplier;
-            float breakTorque = Math.Min(limits1.MomentLimit, limits2.MomentLimit) * PhysicsConsts.SpToRbLimitsMultiplier;
+            var limits = CombineSpLimits(MyObj, OtherObj);
+            float breakForce = MathF.Min(limits.CompressLimit, limits.StretchLimit) * PhysicsConsts.SpToRbLimitsMultiplier;
+            float breakTorque = limits.MomentLimit * PhysicsConsts.SpToRbLimitsMultiplier;
             return ( breakForce, breakTorque );
         }
+
+        // Limity jointu ze SpLimits obou objektu. Jedine misto, kde se limity kombinuji.
+        // Pravidla zatim natvrdo: strom-hlina = prumer, jinak min.
+        // Az pravidel pribude, prejit na KsidTable (Docs/ksid-table.md) s vahou min..max pro dvojici Ksid.
+        public static (float StretchLimit, float CompressLimit, float MomentLimit) CombineSpLimits(Placeable a, Placeable b)
+        {
+            var la = a.SpLimits;
+            var lb = b.SpLimits;
+            if (IsTreeDirt(a, b) || IsTreeDirt(b, a))
+            {
+                return (
+                    (la.StretchLimit + lb.StretchLimit) * 0.5f,
+                    (la.CompressLimit + lb.CompressLimit) * 0.5f,
+                    (la.MomentLimit + lb.MomentLimit) * 0.5f);
+            }
+            return (
+                MathF.Min(la.StretchLimit, lb.StretchLimit),
+                MathF.Min(la.CompressLimit, lb.CompressLimit),
+                MathF.Min(la.MomentLimit, lb.MomentLimit));
+        }
+
+        private static bool IsTreeDirt(Placeable a, Placeable b) => a.Ksid.IsChildOfOrEq(Ksid.TreeTrunk) && b.Ksid.IsChildOfOrEq(Ksid.Dirt);
 
 
         internal void SetupRb1()
@@ -190,11 +208,7 @@ namespace Assets.Scripts.Bases
                 cmd.Command = SpCommand.AddJoint;
             }
 
-            var limits1 = MyObj.SpLimits;
-            var limits2 = OtherObj.SpLimits;
-            cmd.stretchLimit = Math.Min(limits1.StretchLimit, limits2.StretchLimit);
-            cmd.compressLimit = Math.Min(limits1.CompressLimit, limits2.CompressLimit);
-            cmd.momentLimit = Math.Min(limits1.MomentLimit, limits2.MomentLimit);
+            (cmd.stretchLimit, cmd.compressLimit, cmd.momentLimit) = CombineSpLimits(MyObj, OtherObj);
             cmd.indexB = MyObj.SpNodeIndex;
 
             Game.Instance.StaticPhysics.AddInCommand(in cmd);
