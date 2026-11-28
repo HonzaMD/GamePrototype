@@ -190,14 +190,41 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
         var children = ListPool<Placeable>.Rent();
         transform.GetComponentsInLevel1Children(children);
 
+        var map = GetMap();
+        var myCell = map.WorldToCell(Pivot);
+        var levelGroup = LevelGroup;
+        var gravel = Game.Instance.PrefabsStore.Gravel;
+
         foreach (var p in children)
         {
-            p.transform.SetParent(LevelGroup, true);
-            p.AttachRigidBody(true, false);
+            p.transform.SetParent(levelGroup, true);
+            if (p.Settings.Prototype == gravel && TryTurnGolden(map, myCell))
+            {
+                var pos = p.transform.position;
+                p.Kill();
+                Game.Instance.PrefabsStore.GoldenGravel.Create(levelGroup, pos, map);
+            }
+            else
+            {
+                p.AttachRigidBody(true, false);
+            }
         }
         children.Return();
 
         Kill();
+    }
+
+    private const float GoldenChancePerElement = 0.02f;
+    private const int GoldenElementCost = 6;
+
+    // Hod na promenu Gravel -> GoldenGravel. Pri uspechu zaplati elementy z bunky.
+    private static bool TryTurnGolden(Map map, Vector2Int cell)
+    {
+        int elements = map.CellSim.GetElement(cell);
+        if (elements <= 0 || UnityEngine.Random.value >= elements * GoldenChancePerElement)
+            return false;
+        map.CellSim.AddElement(cell, -GoldenElementCost);
+        return true;
     }
 
     public override void Cleanup(bool goesToInventory)

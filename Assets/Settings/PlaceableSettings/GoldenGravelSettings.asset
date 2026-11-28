@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c7fc85761698dd46932147af66a0383, type: 3}
+  m_Name: GoldenGravelSettings
+  m_EditorClassIdentifier: 
+  Prototype: {fileID: 3723724785217879925, guid: e1799f448800a57419556ccf249bb843,
+    type: 3}
+  Icon: {fileID: 1112412212, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
+  IconOrder: 10
+  SimMaterial: 0
+  HasSubPlaceables: 0
+  Unseparable: 0
+  AutoAtachRB: 1
+  IsStatic: 0
+  SecondaryMapIndex: 0
+  IsTrigger: 0
+  RecomputeBB: 0
+  IsOBB: 0
+  BBPosOffset: {x: 0, y: 0}
+  BBSize: {x: 0.5, y: 0.5}
+  UseSimpleBBCollisions: 1
+  Mass: 2
+  Density: 1000
+  DensityMode: 0
+  SpStretchLimit: 1000
+  SpCompressLimit: 1000
+  SpMomentLimit: 1000
+  RecievesOnCollisionEnter: 0
+  RecievesOnCollisionStay: 0
+  HasMultiplePhysicsEvents: 0
+  KnifeDmg: 0
+  KnifeJointCutStretchLimit: 0
+  ContactDmgPerFrame: 0
+  MaxHealth: 0
+  DamageResistances: []
+  EnergySettings: {fileID: 0}
+  ActivityAnimation:
+    serializedVersion: 2
+    m_Curve: []
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  HitEffect: {fileID: 0}
+  DeathEffect: {fileID: 0}

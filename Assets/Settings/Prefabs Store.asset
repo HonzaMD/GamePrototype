@@ -76,3 +76,5 @@ MonoBehaviour:
     type: 3}
   Fruit: {fileID: 7849347726978654617, guid: 8c4193cc61961d443a1e05a7e82e553c, type: 3}
   Shit: {fileID: 7976501457985078537, guid: 6e3c6e15881109c4a9e3842c172f8b2a, type: 3}
+  GoldenGravel: {fileID: 3723724785217879925, guid: e1799f448800a57419556ccf249bb843,
+    type: 3}

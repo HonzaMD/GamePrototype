@@ -73,6 +73,7 @@ namespace Assets.Scripts.Core
         DamagedByFatigue,
         Fruit,
         Shit,
+        GoldenGravel,
     }
 
     public static class KsidX

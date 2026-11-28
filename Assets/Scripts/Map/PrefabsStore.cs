@@ -44,4 +44,5 @@ public class PrefabsStore : ScriptableObject
     public Placeable DirtBuilder;
     public Placeable Fruit;
     public Placeable Shit;
+    public Placeable GoldenGravel;
 }

@@ -21,6 +21,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Ladder, Ksid.CharacterHolds),
                 (Ksid.Cannon, Ksid.CharacterHolds),
                 (Ksid.TreeTrunk, Ksid.CharacterHolds),
+                (Ksid.GoldenGravel, Ksid.Stone),
                 (Ksid.Stone, Ksid.InventoryItem),
                 (Ksid.Light, Ksid.InventoryItem),
                 (Ksid.StickyBomb, Ksid.InventoryItem),

@@ -42,7 +42,7 @@ namespace Assets.Scripts.Stuff
             }
             else
             {
-                ReplaceBy(Game.Instance.PrefabsStore.Stone);
+                ReplaceBy(Game.Instance.PrefabsStore.GoldenGravel);
             }
         }
 
