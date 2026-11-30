@@ -139,10 +139,7 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
         if (!IsPaused)
         {
             if (Input.GetKeyDown(KeyCode.KeypadPlus))
-            {
-                fastMode.Toggle(GameTime);
-                MovingObjects.ResetStats();
-            }
+                ToggleFastMode();
 
             GameTime += Time.deltaTime;
             TimeOfDay.SetGameTime(GameTime);
@@ -269,6 +266,15 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
             State = GameState.SwitchWorld;
             PauseGame();
         }
+    }
+
+    // Klavesa + na numericke klavesnici a tlacitko "Zrychli čas" v HUD.
+    public void ToggleFastMode()
+    {
+        if (IsPaused)
+            return;
+        fastMode.Toggle(GameTime);
+        MovingObjects.ResetStats();
     }
 
     private void PauseGame()

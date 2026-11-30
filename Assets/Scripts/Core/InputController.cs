@@ -39,7 +39,8 @@ namespace Assets.Scripts.Core
         public int InventorySlot;               // klavesy 0-9, 0 = zadny
         public Label InventoryKey;              // klik v InventoryVisualizer
         public bool ShitPressed;                // tlacitko "Ulev si" v HUD
-        public Vector2 HoldAdjustShift;         // pohyb mysi kolmo na holdTarget, pro ItemAdjust
+        public bool SleepTogglePressed;         // tlacitko "Spat" v HUD, cte ho InputController (ne postava)
+        public Vector2 HoldAdjustShift;        // pohyb mysi kolmo na holdTarget, pro ItemAdjust
         public bool MoveModeTogglePressed;      // TEST MoveMode (smazat) - G
 
         public void ClearEdges()
@@ -55,6 +56,7 @@ namespace Assets.Scripts.Core
             InventorySlot = 0;
             InventoryKey = null;
             ShitPressed = false;
+            SleepTogglePressed = false;
             HoldAdjustShift = Vector2.zero;
         }
     }
@@ -179,14 +181,22 @@ namespace Assets.Scripts.Core
         {
             frame = pending;
             pending.ClearEdges();
+
+            // Spanek prepina controller, ne postava - spici postava neni v IActiveObject smycce.
+            // Bezi pred smyckou objektu: usnuvsi postava tento krok uz nedostane, probuzena ano.
+            if (frame.SleepTogglePressed && Character)
+                Character.ToggleSleep();
         }
 
         public void GameUpdate()
         {
             if (Game.Instance.FastMode)
             {
-                // bez vstupu: vynulovat i level signaly, jinak by drzene klavesy z okamziku zapnuti platily dal
+                // bez vstupu: vynulovat i level signaly, jinak by drzene klavesy z okamziku zapnuti platily dal.
+                // Spanek jde prepinat i ve FastMode (tlacitko v HUD).
+                bool sleepToggle = pending.SleepTogglePressed;
                 pending = default;
+                pending.SleepTogglePressed = sleepToggle;
                 return;
             }
 
@@ -271,6 +281,12 @@ namespace Assets.Scripts.Core
         public void RequestShit()
         {
             pending.ShitPressed = true;
+        }
+
+        // Tlacitko "Spat"/"Vzbudit" v HUD. Prepne ho controller na zacatku fixed kroku.
+        public void RequestSleepToggle()
+        {
+            pending.SleepTogglePressed = true;
         }
 
         // Rozpracovane hrany patri postave, pro kterou je hrac zmackl. Prenesene na jinou

@@ -7,9 +7,13 @@ using UnityEngine;
 namespace Assets.Scripts.Bases
 {
     [RequireComponent(typeof(PlaceableSibling))]
-    public class Status : MonoBehaviour, IHasAfterMapPlaced
+    public class Status : MonoBehaviour, IHasAfterMapPlaced, IActiveObject1Sec
     {
         private Placeable placeable;
+        // Spanek: metabolismus jede z 1Sec smycky. Ta volani rozklada do framu, takze dt se bere
+        // z razitka posledniho vypoctu, ne jako 1 s.
+        private MetabolicState sleepState;
+        private float lastMetabolizeTime;
         private float currentHealth;
         private float healthReductionCounter;
         public string Name { get; private set; }
@@ -19,6 +23,7 @@ namespace Assets.Scripts.Bases
         public float Food { get; private set; }
         public float Waste { get; private set; }
         public float SleepEnergy { get; private set; }
+        public bool IsSleeping { get; private set; }
         public float OverEated => Mathf.Max(0, Food + Mathf.Max(0, Waste - 50) - 100);
 
         public Sprite Icon => placeable.Settings.Icon;
@@ -52,6 +57,37 @@ namespace Assets.Scripts.Bases
                 Waste = 0;
                 SleepEnergy = 150;
             }
+        }
+
+        // Za bdeni metabolismus pocita ChLegsArms.GameFixedUpdate - spici telo ho nevola.
+        // Start/StopSleep vola jen ChLegsArms (EnterSleep, Wake, Cleanup), nikdo jiny. Ani vlastni
+        // Cleanup tu neni: poradi Cleanup komponent neni dane a motor musi IsSleeping videt jeste platne.
+        public void StartSleep(MetabolicState state)
+        {
+            Debug.Assert(!IsSleeping, "Status uz spi");
+            sleepState = state;
+            lastMetabolizeTime = Time.time;
+            IsSleeping = true;
+            Game.Instance.ActivateObject(this);
+        }
+
+        // metabolize = false pri Cleanup - umirajici objekt uz nedopocitavat (Metabolize muze volat Hit).
+        public void StopSleep(bool metabolize)
+        {
+            Debug.Assert(IsSleeping, "Status nespi");
+            if (metabolize)
+                MetabolizeSleep();
+            IsSleeping = false;
+            Game.Instance.DeactivateObject(this);
+        }
+
+        public void GameUpdate1Sec() => MetabolizeSleep();
+
+        private void MetabolizeSleep()
+        {
+            float now = Time.time;
+            Metabolize(sleepState, now - lastMetabolizeTime);
+            lastMetabolizeTime = now;
         }
 
         public void SetupIdentity(string name)

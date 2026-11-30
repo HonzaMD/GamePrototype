@@ -13,13 +13,12 @@ using UnityEngine.UIElements;
 using UnityTemplateProjects;
 
 [RequireComponent(typeof(PlaceableSibling), typeof(Rigidbody), typeof(Status))]
-public class Character3 : ChLegsArms, IActiveObject, IHasInventory
+public class Character3 : ChLegsArms, IHasInventory
 {
     // Jak dlouho po stisku skoku se skok jeste smi provest. Neni to zaplata na sync mezi
     // Update a FixedUpdate - je to buffer pro hrace, ktery zmackne skok tesne pred dopadem.
     private const float JumpBufferTime = 0.3f;
 
-    public bool PendingRemove { get; set; }
     private float lastJumpTime;
 
     private float zMoveTimeout;
@@ -60,7 +59,6 @@ public class Character3 : ChLegsArms, IActiveObject, IHasInventory
         base.AfterMapPlaced(map, placeableSibling, goesFromInventory);
         CreateInventory();
         Game.Instance.InputController.AddCharacter(this);
-        Game.Instance.ActivateObject(this);
     }
 
     private void CreateInventory()
@@ -87,10 +85,24 @@ public class Character3 : ChLegsArms, IActiveObject, IHasInventory
         inventory.StoreProto(Game.Instance.PrefabsStore.Shit, 14);
     }
 
-    // Vstup vzorkuje InputController, prezentaci pro hrace si od postavy vola taky on
-    // (UpdateHandAim, UpdateThrowMarkers). Vse ostatni cte nebo pise fyziku -> GameFixedUpdate.
-    public void GameUpdate()
+    // GameUpdate nepouziva: vstup vzorkuje InputController, prezentaci pro hrace si od postavy
+    // vola taky on (UpdateHandAim, UpdateThrowMarkers). Vse ostatni cte nebo pise fyziku -> GameFixedUpdate.
+
+    // Prepina InputController na zacatku fixed kroku - spici postava zadny tick nema, sama by stisk neprecetla.
+    internal void ToggleSleep()
     {
+        if (IsSleeping)
+            Wake();
+        else
+            EnterSleep(MetabolicState.Sleep);
+    }
+
+    // Zrusi ovladaci rezimy (hazeni, sbirani, animaci ruky). Koncetiny uz motor pustil.
+    protected override void OnEnterSleep()
+    {
+        ResetControl();
+        resetHoldTimeout = 0;
+        zMoveTimeout = 0;
     }
 
     // Prezentace hodu: mirici sipka i duch letici veci. ShowThrowMarker pocita
@@ -536,7 +548,6 @@ public class Character3 : ChLegsArms, IActiveObject, IHasInventory
     public override void Cleanup(bool goesToInventory)
     {
         base.Cleanup(goesToInventory);
-        Game.Instance.DeactivateObject(this);
         Game.Instance.InputController.RemoveCharacter(this);
         inventory.Kill();
         inventory = null;

@@ -134,7 +134,6 @@ public abstract partial class ChLegsArms
         {
             if (!desiredHold)
             {
-                ScheduleCollisionRestore(limbTargets[index]);
                 DetachLimb(index);
             }
             else if (allowHoldDrop)
@@ -144,7 +143,6 @@ public abstract partial class ChLegsArms
                 var radius = ArmSphere.radius * 1.8f;
                 if ((lpos - center).sqrMagnitude > radius * radius)
                 {
-                    ScheduleCollisionRestore(limbTargets[index]);
                     DetachLimb(index);
                 }
             }
@@ -157,16 +155,15 @@ public abstract partial class ChLegsArms
             var dist = (lpos - center).sqrMagnitude;
             if (dist > radius * radius)
             {
-                limbStatus[index] = Timeout;
-                ScheduleCollisionRestore(limbTargets[index]);
+                limbStatus[index] = Timeout;    // zruseni - OnLimbDetached predmet nesebere
                 DetachLimb(index);
             }
-            var dest = ArmSphere.transform.position.XY() + ComputeHoldTarget(index);
-            dist = (lpos - dest).sqrMagnitude;
-            if (dist < 0.3f * 0.3f)
+            else
             {
-                ScheduleCollisionRestore(limbTargets[index]);
-                DetachLimb(index);
+                var dest = ArmSphere.transform.position.XY() + ComputeHoldTarget(index);
+                dist = (lpos - dest).sqrMagnitude;
+                if (dist < 0.3f * 0.3f)
+                    DetachLimb(index);
             }
         }
     }
@@ -180,8 +177,14 @@ public abstract partial class ChLegsArms
             Debug.LogError("Dosconnect se neudelal");
     }
 
+    // Kazde odpojeni sem projde - i zvenku (zniceni predmetu, odpojeni jeho konektoru).
     private Transform OnLimbDetached(int index)
     {
+        if (limbIgnoresCollision[index])
+        {
+            limbIgnoresCollision[index] = false;
+            ScheduleCollisionRestore(limbTargets[index]);
+        }
         if (limbStatus[index] == Hold && IsInventoryActive && !desiredHold)
             InventoryReturnRaw();   // ruka uz je Off; InventoryReturn by ji odpojoval podruhe
         if (limbStatus[index] == PickUp)

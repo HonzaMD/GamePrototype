@@ -22,6 +22,11 @@ namespace Assets.Scripts.Core.Inventory
         private VisualElement quickSlots;
         private VisualElement inventoryWindow;
         private VisualElement actionButtons;
+        private Button shitButton;
+        private Button sleepButton;
+        private Button fastModeButton;
+        private bool shownSleeping;
+        private bool shownFastMode;
         private float fpsTimeStamp;
         private int framesCount;
         private float announcerDt;
@@ -54,7 +59,14 @@ namespace Assets.Scripts.Core.Inventory
             var itemDragElement = doc.rootVisualElement.Q<VisualElement>("itemDragElement");
             statusRow = doc.rootVisualElement.Q<VisualElement>("StatusRow");
             actionButtons = doc.rootVisualElement.Q<VisualElement>("ActionButtons");
-            actionButtons.Q<Button>("ShitButton").clicked += () => Game.Instance.InputController.RequestShit();
+            shitButton = actionButtons.Q<Button>("ShitButton");
+            shitButton.clicked += () => Game.Instance.InputController.RequestShit();
+            sleepButton = actionButtons.Q<Button>("SleepButton");
+            sleepButton.clicked += () => Game.Instance.InputController.RequestSleepToggle();
+            fastModeButton = actionButtons.Q<Button>("FastModeButton");
+            fastModeButton.clicked += () => Game.Instance.ToggleFastMode();
+            shownSleeping = false;
+            shownFastMode = false;
             DisableFocus(doc.rootVisualElement);
 
             InitQuickSlots(quickSlots);
@@ -116,24 +128,37 @@ namespace Assets.Scripts.Core.Inventory
             {
                 inventoryVisualizer.CancelManipulators();
                 inventoryVisualizer.Visible = !inventoryVisualizer.Visible;
-                var display = inventoryVisualizer.Visible ? DisplayStyle.Flex : DisplayStyle.None;
-                inventoryWindow.style.display = display;
-                actionButtons.style.display = display;
+                inventoryWindow.style.display = inventoryVisualizer.Visible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (inventoryVisualizer.Visible)
-                {
                     inventoryVisualizer.SetupIfDirty();
-                }
                 else
-                {
-                    // skryty panel nemusi poslat MouseLeave
-                    inventoryHovered = false;
-                    actionButtonsHovered = false;
-                }
+                    inventoryHovered = false;   // skryty panel nemusi poslat MouseLeave
+                RefreshActionButtons();
+            }
+
+            // Stav spanku meni vic zdroju (tlacitko, prepnuti postavy, smrt) - proto polling.
+            var character = Game.Instance.InputController.Character;
+            bool sleeping = character && character.IsSleeping;
+            if (sleeping != shownSleeping)
+            {
+                shownSleeping = sleeping;
+                sleepButton.text = sleeping ? "Vzbudit" : "Spát";
+                sleepButton.EnableInClassList("InventoryButtonSelected", sleeping);
+                shitButton.SetEnabled(!sleeping);
+                RefreshActionButtons();
+            }
+
+            // FastMode prepina i klavesa + a pauza ho vypina - proto taky polling.
+            bool fastMode = Game.Instance.FastMode;
+            if (fastMode != shownFastMode)
+            {
+                shownFastMode = fastMode;
+                fastModeButton.EnableInClassList("InventoryButtonSelected", fastMode);
+                RefreshActionButtons();
             }
 
             // ve FastMode jen na vykreslovanych framech
             announcerDt += Time.unscaledDeltaTime;
-            bool fastMode = Game.Instance.FastMode;
             if (fastMode && !OnDemandRendering.willCurrentFrameRender)
                 return;
 
@@ -145,6 +170,16 @@ namespace Assets.Scripts.Core.Inventory
             wasFastMode = fastMode;
             Announcer.Update(announcerDt);
             announcerDt = 0;
+        }
+
+        // Akcni tlacitka jsou videt s inventarem, a ve spanku a zrychlenem case vzdy - at je jasne,
+        // v jakem rezimu hra je a jak ho vypnout.
+        private void RefreshActionButtons()
+        {
+            bool visible = inventoryVisualizer.Visible || shownSleeping || shownFastMode;
+            actionButtons.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible)
+                actionButtonsHovered = false;   // skryty panel nemusi poslat MouseLeave
         }
 
         internal void SetupInventory(Inventory inventory)

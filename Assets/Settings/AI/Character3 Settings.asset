@@ -33,3 +33,5 @@ MonoBehaviour:
   WastePosition: {x: -0.2, y: -0.4}
   ThrowMaxSpeed: 11
   ThrowPower: 20
+  AwakeMaterial: {fileID: 13400000, guid: 17381689b5cd00a45856e52e59257b15, type: 2}
+  SleepMaterial: {fileID: 13400000, guid: dd52c3941458be648b40137807ea7066, type: 2}

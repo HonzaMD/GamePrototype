@@ -69,6 +69,11 @@ public class ChSettings : ScriptableObject
 
 	public float MaxThrowSpeed(float mass) => Mathf.Min(ThrowMaxSpeed, ThrowPower / Mathf.Sqrt(mass));
 
+	[Tooltip("Materiál colliderů těla za bdění (NoFriction). Ve spánku se vymění za SleepMaterial. Prázdné = bez výměny.")]
+	public PhysicsMaterial AwakeMaterial;
+	[Tooltip("Materiál colliderů těla ve spánku - s třením, ať spící tělo neklouže (frictionCombine ne Minimum).")]
+	public PhysicsMaterial SleepMaterial;
+
 	public void Initialize(SphereCollider ArmSphere, Transform[] Limbs)
 	{
 		if (!initialized)

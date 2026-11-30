@@ -35,7 +35,10 @@ using UnityEngine.Serialization;
 // ODPOJENI JDE PRES CALLBACK, ne primo:
 //   DetachLimb(i) -> Connectable.Disconnect() -> lambda z InitConnectables -> OnLimbDetached(i)
 //   Nepřimost je nutna: Disconnect() chodi i zvenku (DisconnectTargetsOwnJoints),
-//   a OnLimbDetached je jedine misto, ktere vraci vec do inventare.
+//   a OnLimbDetached je jedine misto, ktere vraci vec do inventare a obnovuje kolize.
+//
+// SPANEK: telo je mimo IActiveObject smycku (zadny tick), koncetiny pustene, metabolismus
+// pocita Status pres 1Sec smycku. Vstup EnterSleep, vystup Wake.
 
 // Rezim pohybu tela. Ruce (chytani, drzeni, pickup) funguji v obou stejne.
 public enum MovementMode
@@ -44,8 +47,11 @@ public enum MovementMode
     Free,     // let: gravitace vypnuta, plny 2D regulator rychlosti, nohy se nechytaji
 }
 
-public abstract partial class ChLegsArms : MonoBehaviour, IHasCleanup, IHasAfterMapPlaced
+public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCleanup, IHasAfterMapPlaced
 {
+    public bool PendingRemove { get; set; }
+    public bool IsSleeping => Status.IsSleeping;
+
     private const float Free = 0;
     private const float Timeout = 1;
     private const float Catch = 2;
@@ -62,6 +68,7 @@ public abstract partial class ChLegsArms : MonoBehaviour, IHasCleanup, IHasAfter
     public Transform[] Limbs;
     private float[] limbStatus = new float[4];
     private Label[] limbTargets = new Label[4];
+    private bool[] limbIgnoresCollision = new bool[4];   // uchopeni vypnulo kolize s cilem, OnLimbDetached je obnovi
     private Connectable[] limbConnectors = new Connectable[4];
 
     protected bool LegOnGround => limbStatus[0] == Catch || limbStatus[1] == Catch;
@@ -168,6 +175,10 @@ public abstract partial class ChLegsArms : MonoBehaviour, IHasCleanup, IHasAfter
         DetachCatchDuplicatingHold();
     }
 
+    public virtual void GameUpdate()
+    {
+    }
+
     public virtual void GameFixedUpdate()
     {
         AdjustXOrientation();
@@ -208,10 +219,19 @@ public abstract partial class ChLegsArms : MonoBehaviour, IHasCleanup, IHasAfter
     public virtual void Cleanup(bool goesToInventory)
     {
         Debug.Assert(!goesToInventory, "Nepodporuju imistovani do inventare");
+        // Spici telo uz v IActiveObject listu neni. Druhy Deactivate by nechal PendingRemove
+        // a ActivateObject po poolingu by ho jen shodil, misto aby telo zaregistroval.
+        if (IsSleeping)
+        {
+            Status.StopSleep(false);
+            SwapBodyMaterial(Settings.SleepMaterial, Settings.AwakeMaterial);   // pooling - ozije bdela
+        }
+        else
+        {
+            DeactivateBody();
+        }
         DetachAllLimbs();
-        desiredJump = false;
-        desiredJumpHeight = 0;
-        bodyToThrow = null;
+        ResetDesires();
         map = null;
     }
 
@@ -219,5 +239,77 @@ public abstract partial class ChLegsArms : MonoBehaviour, IHasCleanup, IHasAfter
     {
         this.map = map;
         MoveMode = Settings.DefaultMovementMode;   // reset po poolingu
+        ActivateBody();
+    }
+
+    // Jedine misto, ktere (de)registruje telo do per-frame smycky.
+    private void ActivateBody()
+    {
+        Game.Instance.ActivateObject(this);
+        placeable.AlwaysMapMove = true;
+    }
+
+    private void DeactivateBody()
+    {
+        Game.Instance.DeactivateObject(this);
+        placeable.AlwaysMapMove = false;
+    }
+
+    // Vola se mimo tick tela (spici telo zadny nema) - z InputController.GameFixedUpdate.
+    // MoveMode ani gravitaci nemeni: letajici telo spi ve vzduchu.
+    public void EnterSleep(MetabolicState state)
+    {
+        if (IsSleeping)
+            return;
+        desiredHold = false;
+        InventoryReturn();          // vytazeny predmet zpet do inventare
+        DetachAllLimbs();           // predmet mimo inventar upadne, rozpracovany PickUp se dokonci
+        ResetDesires();
+        OnEnterSleep();
+        DeactivateBody();
+        SwapBodyMaterial(Settings.AwakeMaterial, Settings.SleepMaterial);
+        Status.StartSleep(state);   // az ted je IsSleeping true
+    }
+
+    public void Wake()
+    {
+        if (!IsSleeping)
+            return;
+        Status.StopSleep(true);
+        SwapBodyMaterial(Settings.SleepMaterial, Settings.AwakeMaterial);
+        ResetDesires();
+        ActivateBody();             // v Game.FixedUpdate jeste tento krok dostane GameFixedUpdate
+    }
+
+    // Potomek zrusi sve ovladaci rezimy. Koncetiny uz jsou pustene.
+    protected virtual void OnEnterSleep() { }
+
+    // Telo bez treni (NoFriction) by ve spanku klouzalo. Meni se jen collidery s materialem from -
+    // triggery a collidery s jinym materialem (i cizi pod nasi hierarchii) zustanou.
+    private void SwapBodyMaterial(PhysicsMaterial from, PhysicsMaterial to)
+    {
+        if (from == null || to == null)
+            return;
+        var colliders = placeable.GetCollidersBuff1();
+        foreach (var c in colliders)
+        {
+            if (c.sharedMaterial == from)
+                c.sharedMaterial = to;
+        }
+        colliders.Clear();
+    }
+
+    private void ResetDesires()
+    {
+        desiredVelocity = Vector2.zero;
+        desiredJump = false;
+        desiredJumpHeight = 0;
+        desiredZMove = 0;
+        desiredCatch = false;
+        desiredHold = false;
+        desiredPickUp = false;
+        pickupToHold = false;
+        desiredCrouch = false;
+        bodyToThrow = null;
     }
 }

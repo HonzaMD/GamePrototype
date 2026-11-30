@@ -71,12 +71,12 @@ public abstract partial class ChLegsArms
     {
         if (limbStatus[2] == Hold)
         {
-            DetachHoldLimb(2);
+            DetachLimb(2);
             limbStatus[2] = Free;
         }
         if (limbStatus[3] == Hold)
         {
-            DetachHoldLimb(3);
+            DetachLimb(3);
             limbStatus[3] = Free;
         }
     }
@@ -86,9 +86,9 @@ public abstract partial class ChLegsArms
     protected void DetachHold()
     {
         if (limbStatus[2] == Hold)
-            DetachHoldLimb(2);
+            DetachLimb(2);
         if (limbStatus[3] == Hold)
-            DetachHoldLimb(3);
+            DetachLimb(3);
     }
 
     // Hod drzene veci rychlosti relVelocity (vuci telu, orizne se na Settings.MaxThrowSpeed).
@@ -128,9 +128,9 @@ public abstract partial class ChLegsArms
     private void ReleaseHoldOn(Label item)
     {
         if (limbStatus[2] == Hold && limbTargets[2] == item)
-            DetachHoldLimb(2);
+            DetachLimb(2);
         if (limbStatus[3] == Hold && limbTargets[3] == item)
-            DetachHoldLimb(3);
+            DetachLimb(3);
     }
 
     private void ApplyThrow()
@@ -140,12 +140,6 @@ public abstract partial class ChLegsArms
         bodyToThrow.linearVelocity = (Vector3)throwVelocity + body.linearVelocity;
         body.AddForce(-throwVelocity, bodyToThrow.mass, VelocityFlags.None);
         bodyToThrow = null;
-    }
-
-    private void DetachHoldLimb(int index)
-    {
-        ScheduleCollisionRestore(limbTargets[index]);
-        DetachLimb(index);
     }
 
     private void TryHold(int index, bool tryHold)
@@ -309,6 +303,7 @@ public abstract partial class ChLegsArms
         PlaceLimbAtHitZ(index, ref hitInfo, holdHandle, tryHold ? Hold : PickUp);
         ApplyLimbImpactDamage(index);
         SetCollisionIgnored(limbTargets[index], true);
+        limbIgnoresCollision[index] = true;
         if (tryHold && pickUpAllowed)
             InventoryPickupAndActivate(p);
         if (tryHold)
@@ -377,10 +372,11 @@ public abstract partial class ChLegsArms
         var colliders1 = placeable.GetCollidersBuff1();
         var colliders2 = other.GetCollidersBuff2();
 
+        // Neaktivni collider IgnoreCollision odmitne s chybou - obnova chodi i po zniceni (poolnuti) predmetu.
         foreach (var c1 in colliders1)
-            if (c1.enabled)
+            if (c1.enabled && c1.gameObject.activeInHierarchy)
                 foreach (var c2 in colliders2)
-                    if (c2.enabled)
+                    if (c2.enabled && c2.gameObject.activeInHierarchy)
                         Physics.IgnoreCollision(c2, c1, ignore);
 
         colliders1.Clear();

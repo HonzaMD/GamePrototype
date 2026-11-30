@@ -17,13 +17,11 @@ namespace Assets.Scripts.Ai
     // a rozhodovani z nej nema smysl odpojovat. Zadne deleni na "rychly gait" a "pomaly mozek";
     // drahe dotazy se rozhazuji v case pres SlowTick(period).
     //
-    // Probuzena prisera je na per-frame listu (IActiveObject), spici na nem neni vubec - viz
-    // ActivateAi/DeactivateAi (v kroku 6 to prevezme SleepController).
-    public abstract partial class MonsterBrain : ChLegsArms, IActiveObject
+    // Probuzena prisera je na per-frame listu (IActiveObject), spici na nem neni vubec - registraci
+    // ridi motor (ChLegsArms.EnterSleep/Wake).
+    public abstract partial class MonsterBrain : ChLegsArms
     {
         public AiSettings AiSettings;
-
-        public bool PendingRemove { get; set; }
 
         public Vector2 Center => placeable.Center;
 
@@ -93,7 +91,7 @@ namespace Assets.Scripts.Ai
         // Pocet fixed kroku pro dobu v sekundach (perioda pro SlowTick, okno smyslu), aspon 1.
         public static int FixedSteps(float seconds) => Mathf.Max(1, Mathf.RoundToInt(seconds / Time.fixedDeltaTime));
 
-        public void GameUpdate()
+        public override void GameUpdate()
         {
             if (AiDebug.Active)
                 DrawDebug();
@@ -259,12 +257,10 @@ namespace Assets.Scripts.Ai
             base.AfterMapPlaced(map, placeableSibling, goesFromInventory);
             ResetBlackboard();
             slowOffset = nextSlowOffset++ & 0xFFFF;
-            ActivateAi();
         }
 
         public override void Cleanup(bool goesToInventory)
         {
-            DeactivateAi();
             InventoryDrop();            // vytazeny predmet zustane ve svete, nevraci se do umirajiciho inventare
             base.Cleanup(goesToInventory);
             if (!goesToInventory)
@@ -282,20 +278,6 @@ namespace Assets.Scripts.Ai
             ScratchValue = 0;
             directive = default;        // Kind = None
             ResetSenses();
-        }
-
-        // Jedine misto, ktere (de)registruje mozek do per-frame smycky. V kroku 6 to prevezme
-        // SleepController - spici prisera nesmi byt na zadnem listu.
-        protected void ActivateAi()
-        {
-            Game.Instance.ActivateObject(this);
-            placeable.AlwaysMapMove = true;
-        }
-
-        protected void DeactivateAi()
-        {
-            Game.Instance.DeactivateObject(this);
-            placeable.AlwaysMapMove = false;
         }
     }
 }

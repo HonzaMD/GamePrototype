@@ -673,8 +673,12 @@ if (Status.SleepNeed >= cfg.CollapseThreshold)     // kdekoli — i visíc na st
 ```
 
 > Názvy: **`SleepRule`** = AI pravidlo (rozhodne); **`SleepController`** = lifecycle helper na
-> `MonsterBrain` (vykoná, je `ISimpleTimerConsumer`). Převezme `MonsterBrain.ActivateAi/DeactivateAi`
-> — jediné místo sahající na `Game.Instance.ActivateObject/Deactivate`.
+> `MonsterBrain` (vykoná, je `ISimpleTimerConsumer`). Mechanika spánku je už společná v motoru
+> (hotovo pro hráče): `ChLegsArms.EnterSleep(MetabolicState)` / `Wake()` pustí končetiny, odregistruje
+> tělo (`ActivateBody/DeactivateBody` — jediné místo sahající na `Game.Instance.ActivateObject/Deactivate`)
+> a metabolismus ve spánku počítá `Status` přes `IActiveObject1Sec` (dt z razítka). `SleepController`
+> nad tím doplní jen spouštěče, branku `CanWakeUp` a wake časovač. MoveMode ani gravitaci spánek nemění
+> — létající příšera spí ve vzduchu.
 
 ### Probouzení — všechny zdroje přes `TryWake()`
 
@@ -707,8 +711,9 @@ wakefulness se šíří jen z aktivních agentů.
 > nahrazuje `CanWake(need)`, `NeedSleep`/`NeedSleepCriticly` prahy pro `SleepRule` a kolaps.
 > (HP a `ReduceHealth` zůstávají.)
 
-- **`Metabolize(state, dt)`** — převádí `Food` a `SleepEnergy` na `Energy` a vyrábí `Waste`. Zatím
-  ho nikdo nevolá; kdo a jak často, je otevřené. Bez jídla se jen zastaví růst energie.
+- **`Metabolize(state, dt)`** — převádí `Food` a `SleepEnergy` na `Energy` a vyrábí `Waste`. Za bdění
+  ho volá `ChLegsArms.GameFixedUpdate` (`None`), ve spánku `Status.GameUpdate1Sec` se stavem předaným
+  do `EnterSleep`. Bez jídla se jen zastaví růst energie.
 - **`EnergySettings`** — rychlosti metabolismu a cena každé akce (`Cost`, `MinEnergy`), odkaz
   z `PlaceableSettings`. Prahy jsou zatím konstanty ve `Status`.
 - **Akce:** `Status.CanDo(action)` jen testuje, `Pay` odečte, `TryDo` obojí. Pravidlo volá `CanDo`
