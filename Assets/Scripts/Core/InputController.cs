@@ -290,9 +290,10 @@ namespace Assets.Scripts.Core
         }
 
         // Rozpracovane hrany patri postave, pro kterou je hrac zmackl. Prenesene na jinou
-        // by ji nechaly skocit nebo bodnout nozem, proto se pri prepnuti zahodi.
+        // by ji nechaly skocit nebo bodnout nozem, proto se pri prepnuti zahodi. Stejne tak
+        // na konci pauzy hrace - fixed krok v ni nebezi a hrany by se provedly naraz.
         // Level signaly zustavaji - jsou to fyzicky drzene klavesy.
-        private void DropInputEdges()
+        internal void DropInputEdges()
         {
             pending.ClearEdges();
             frame.ClearEdges();

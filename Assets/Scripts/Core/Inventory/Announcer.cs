@@ -19,6 +19,7 @@ namespace Assets.Scripts.Core.Inventory
         public const string OutOfReach = "Mimo dosah.";
         public const string NotEnoughMaterial = "Nedostatek materiálu.";
         public const string FastMode = "Zrychlen čas.";
+        public const string Pause = "Pauza.";
         public const string CantDoNow = "Zrovna to nejde.";
     }
 
@@ -62,11 +63,16 @@ namespace Assets.Scripts.Core.Inventory
             root.RegisterCallback<GeometryChangedEvent>(OnLayoutChanged);
         }
 
+        /// <summary>
+        /// Opakovane volani kazdy frame drzi trvalou zpravu (zrychleny cas, pauza) - ale jen dokud nic neceka
+        /// ve fronte. Pak dobehne jako kratka, ustoupi a dalsim volanim se zaradi na konec fronty, takze se strida.
+        /// </summary>
         public void Announce(string text, AnnounceStyle style)
         {
             if (showing && current.Same(text, style))
             {
-                time = 0;
+                if (queue.Count == 0)
+                    time = 0;
                 return;
             }
             foreach (var m in queue)

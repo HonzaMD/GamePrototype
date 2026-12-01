@@ -59,6 +59,7 @@
                 <ui:Button text="Ulev si" name="ShitButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
                 <ui:Button text="Spát" name="SleepButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
                 <ui:Button text="Zrychli čas" name="FastModeButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
+                <ui:Button text="Pauza" name="PauseButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
             </ui:VisualElement>
             <ui:VisualElement name="StatusRow" style="flex-direction: row-reverse; justify-content: flex-end; padding-top: 4px; padding-left: 4px;" />
         </ui:VisualElement>

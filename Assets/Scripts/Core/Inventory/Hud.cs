@@ -25,8 +25,11 @@ namespace Assets.Scripts.Core.Inventory
         private Button shitButton;
         private Button sleepButton;
         private Button fastModeButton;
+        private Button pauseButton;
         private bool shownSleeping;
         private bool shownFastMode;
+        private bool shownUserPause;
+        private bool wasUserPause;
         private float fpsTimeStamp;
         private int framesCount;
         private float announcerDt;
@@ -65,8 +68,11 @@ namespace Assets.Scripts.Core.Inventory
             sleepButton.clicked += () => Game.Instance.InputController.RequestSleepToggle();
             fastModeButton = actionButtons.Q<Button>("FastModeButton");
             fastModeButton.clicked += () => Game.Instance.ToggleFastMode();
+            pauseButton = actionButtons.Q<Button>("PauseButton");
+            pauseButton.clicked += () => Game.Instance.ToggleUserPause();
             shownSleeping = false;
             shownFastMode = false;
+            shownUserPause = false;
             DisableFocus(doc.rootVisualElement);
 
             InitQuickSlots(quickSlots);
@@ -136,24 +142,23 @@ namespace Assets.Scripts.Core.Inventory
                 RefreshActionButtons();
             }
 
-            // Stav spanku meni vic zdroju (tlacitko, prepnuti postavy, smrt) - proto polling.
+            // Rezimy meni vic zdroju (tlacitka, klavesa +, prepnuti postavy, smrt) - proto polling.
             var character = Game.Instance.InputController.Character;
             bool sleeping = character && character.IsSleeping;
-            if (sleeping != shownSleeping)
+            bool fastMode = Game.Instance.FastMode;
+            bool userPause = Game.Instance.IsUserPaused;
+            if (sleeping != shownSleeping || fastMode != shownFastMode || userPause != shownUserPause)
             {
                 shownSleeping = sleeping;
+                shownFastMode = fastMode;
+                shownUserPause = userPause;
                 sleepButton.text = sleeping ? "Vzbudit" : "Spát";
                 sleepButton.EnableInClassList("InventoryButtonSelected", sleeping);
-                shitButton.SetEnabled(!sleeping);
-                RefreshActionButtons();
-            }
-
-            // FastMode prepina i klavesa + a pauza ho vypina - proto taky polling.
-            bool fastMode = Game.Instance.FastMode;
-            if (fastMode != shownFastMode)
-            {
-                shownFastMode = fastMode;
                 fastModeButton.EnableInClassList("InventoryButtonSelected", fastMode);
+                pauseButton.EnableInClassList("InventoryButtonSelected", userPause);
+                // akce ve svete: v pauze by se stejne zahodily (Game.EndUserPause)
+                sleepButton.SetEnabled(!userPause);
+                shitButton.SetEnabled(!sleeping && !userPause);
                 RefreshActionButtons();
             }
 
@@ -168,15 +173,20 @@ namespace Assets.Scripts.Core.Inventory
             else if (wasFastMode)
                 Announcer.Remove(Announcements.FastMode, AnnounceStyle.Info);
             wasFastMode = fastMode;
+            if (userPause)
+                Announcer.Announce(Announcements.Pause, AnnounceStyle.Info);
+            else if (wasUserPause)
+                Announcer.Remove(Announcements.Pause, AnnounceStyle.Info);
+            wasUserPause = userPause;
             Announcer.Update(announcerDt);
             announcerDt = 0;
         }
 
-        // Akcni tlacitka jsou videt s inventarem, a ve spanku a zrychlenem case vzdy - at je jasne,
-        // v jakem rezimu hra je a jak ho vypnout.
+        // Akcni tlacitka jsou videt s inventarem, a ve spanku, zrychlenem case a pauze vzdy - at je
+        // jasne, v jakem rezimu hra je a jak ho vypnout.
         private void RefreshActionButtons()
         {
-            bool visible = inventoryVisualizer.Visible || shownSleeping || shownFastMode;
+            bool visible = inventoryVisualizer.Visible || shownSleeping || shownFastMode || shownUserPause;
             actionButtons.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible)
                 actionButtonsHovered = false;   // skryty panel nemusi poslat MouseLeave

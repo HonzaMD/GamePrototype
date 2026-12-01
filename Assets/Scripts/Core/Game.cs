@@ -32,7 +32,9 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
     public MapWorlds MapWorlds;
     public Transform InventoryRoot;
     public Hud Hud;
-    public bool IsPaused { get; private set; }
+    public bool IsSystemPaused { get; private set; }      // systemova pauza (nacitani, prepnuti sveta)
+    /// <summary>Pauza hrace (tlacitko v HUD): cas stoji, ovladani bezi, ale do sveta se nic nevykona.</summary>
+    public bool IsUserPaused { get; private set; }
     public GameState State { get; private set; }
 
     public TimeOfDay TimeOfDay;
@@ -131,12 +133,12 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
         }
 #endif
 
-        if (!IsPaused && !FastMode && Input.GetKeyDown(KeyCode.Tab))
+        if (!IsSystemPaused && !FastMode && Input.GetKeyDown(KeyCode.Tab))
         {
             InputController.SetNextCharacter();
         }
 
-        if (!IsPaused)
+        if (!IsSystemPaused)
         {
             if (Input.GetKeyDown(KeyCode.KeypadPlus))
                 ToggleFastMode();
@@ -147,24 +149,29 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
             using (markerInput.Auto())
                 InputController.GameUpdate();
             swStart = sw.Elapsed;
-            using (markerTriggers.Auto())
-                UpdateTriggers();
-            UpdateTimes[1] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
-            UpdateTimes[2] = mapRefreshTime; // RefreshMapPositions ze simulaci tohoto framu
-            mapRefreshTime = 0;
-            using (markerObjects.Auto())
-                UpdateObjects();
-            UpdateTimes[3] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
-            using (markerTimer.Auto())
-                Timer.GameUpdate();
-            UpdateTimes[4] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
-            using (markerPeriodic.Auto())
+            // V pauze hrace bezi jen vstup, viditelnost a prezentace. Simulace stoji - i ta, ktera
+            // netika podle herniho casu (1Sec smycka rozklada volani podle FPS).
+            if (!IsUserPaused)
             {
-                fpsCounter.GameUpdate();
-                gameUpdates1Sec.GameUpdate();
-                gameUpdates20Sec.GameUpdate();
+                using (markerTriggers.Auto())
+                    UpdateTriggers();
+                UpdateTimes[1] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
+                UpdateTimes[2] = mapRefreshTime; // RefreshMapPositions ze simulaci tohoto framu
+                mapRefreshTime = 0;
+                using (markerObjects.Auto())
+                    UpdateObjects();
+                UpdateTimes[3] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
+                using (markerTimer.Auto())
+                    Timer.GameUpdate();
+                UpdateTimes[4] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
+                using (markerPeriodic.Auto())
+                {
+                    fpsCounter.GameUpdate();
+                    gameUpdates1Sec.GameUpdate();
+                    gameUpdates20Sec.GameUpdate();
+                }
+                UpdateTimes[7] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
             }
-            UpdateTimes[7] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
             if (updateTicker % visibilityPeriod == 3 && InputController.Character)
             {
                 // ve FastMode se vynecha jen Compute, at ProcessCellStateTests bezi ve stejnem tempu
@@ -176,7 +183,7 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
                     UpdateTimes[6] = (sw.Elapsed - swStart).TotalMilliseconds;
                 }
             }
-            else
+            else if (!IsUserPaused)
             {
                 using (markerCellStateTests.Auto())
                     MapWorlds.ProcessCellStateTests(10);
@@ -236,7 +243,7 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
     {
         if (State == GameState.Awaked)
         {
-            PauseGame();
+            StartSystemPause();
             GameTime = StartTime;
             State = GameState.CreatingLevels;
             MapWorlds.CreateMaps(Ksids);
@@ -253,7 +260,7 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
             if (MapWorlds.SwitchWorldContinue())
             {
                 State = GameState.Ready;
-                UnPauseGame();
+                EndSystemPause();
             }
         }
     }
@@ -264,30 +271,58 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
         {
             MapWorlds.SwitchWorld(id);
             State = GameState.SwitchWorld;
-            PauseGame();
+            StartSystemPause();
         }
     }
 
-    // Klavesa + na numericke klavesnici a tlacitko "Zrychli čas" v HUD.
+    // Klavesa + na numericke klavesnici a tlacitko "Zrychli čas" v HUD. Zapnuti ukonci pauzu hrace.
     public void ToggleFastMode()
     {
-        if (IsPaused)
+        if (IsSystemPaused)
             return;
+        if (IsUserPaused)
+            EndUserPause();
         fastMode.Toggle(GameTime);
         MovingObjects.ResetStats();
     }
 
-    private void PauseGame()
+    // Tlacitko "Pauza" v HUD. Zastavi i zrychleny cas.
+    public void ToggleUserPause()
+    {
+        if (IsSystemPaused)
+            return;
+        if (IsUserPaused)
+        {
+            EndUserPause();
+        }
+        else
+        {
+            fastMode.Stop();
+            IsUserPaused = true;
+            Time.timeScale = 0;
+        }
+    }
+
+    // Hrany nasbirane v pauze (skok, klik do sveta, pohyb mysi pro ItemAdjust) by se provedly
+    // naraz v prvnim fixed kroku - zahodi se.
+    private void EndUserPause()
+    {
+        IsUserPaused = false;
+        Time.timeScale = 1;
+        InputController.DropInputEdges();
+    }
+
+    private void StartSystemPause()
     {
         fastMode.Stop();
         Time.timeScale = 0;
-        IsPaused = true;
+        IsSystemPaused = true;
     }
 
-    private void UnPauseGame()
+    private void EndSystemPause()
     {
-        Time.timeScale = 1;
-        IsPaused = false;
+        Time.timeScale = IsUserPaused ? 0 : 1;     // prepnuti sveta behem pauzy hrace (Tab) ji nesmi zrusit
+        IsSystemPaused = false;
     }
 
     private void UpdateObjects()

@@ -46,7 +46,7 @@ namespace Assets.Scripts.Ai
         // Vola se kazdy frame z Game.Update po UpdateObjects.
         public static void Render()
         {
-            if (Active && Game.Instance.IsPaused)
+            if (Active && (Game.Instance.IsSystemPaused || Game.Instance.IsUserPaused))
                 return;     // v pauze se UpdateObjects nevola - nech cary z posledniho framu
 
             for (int i = used; i < shown; i++)
