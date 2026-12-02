@@ -580,6 +580,31 @@ zůstává):
    (`virtual ToMoveDir`), razítko drží sérii pokusů (`Attempts`, `FirstTime`/`LastTime`, pozice)
    a pravidlo zadá práh `IsBlocked(dir, minAttempts)`. Funkční, ale komplexní — proto odloženo.
 
+### Detekce zaseknutí — kotva (hotovo)
+
+Globální stav těla nezávislý na pravidlech (hlavně `Roam`, kde není cíl; `TrackApproach` řeší jen
+cílený pohyb). `MonsterBrain.Stuck.cs`: **kotva** + **`StuckFor`** [s]. Když příšera odejde od kotvy
+dál než `AiSettings.StuckRadius`, kotva se přesune k ní a `StuckFor = 0`; jinak `StuckFor` roste.
+Pokryje stání u zdi i kmitání v malém prostoru (jáma, kapsa) — O(1), bez bufferu.
+
+- **Čas se sčítá** jen při pohybovém rozkazu (`Roam`/`GoDirection`/`GoToward`). `Stop`/`Manual`
+  ho zastaví, ale nenuluje (přestávka na žraní v jámě zaseknutí neodčiní). Spící příšera není na
+  update listu → po probuzení žádný falešný poplach.
+- **Při skoku (`IsJumping`) se nevzorkuje** — výška skoku by posouvala kotvu a skokan, který v jámě
+  opakovaně skáče a padá zpět, by se nepoznal.
+- **`StuckFor` = nasčítaný čas − `StuckGrace`.** Grace = nejhorší případ otočky u zdi bez
+  zaseknutí: zeď těsně pod R před kotvou → k ní R, zpět R a ven z kruhu R = `3R / (StuckSpeed ·
+  SpeedScale)`. Prahy pravidel pak nezávisí na rychlosti ani poloměru. Čas obratu se zanedbává;
+  `StuckGrace()` i `StuckSpeed` (požadovaná rychlost — skutečná je při zaseknutí 0) jsou virtual,
+  styl se speciálním pohybem si je přetíží. Lezec `MaxSpeed`, letec `MaxSpeedFloat`.
+- Práh volí pravidlo (`StuckFor > Threshold`). Stupňování reakcí bez resetu: vyšší práh = výš
+  v seznamu; nuluje jen skutečný odchod z kruhu. Pravidlo, které má po zásahu počkat celý práh
+  znovu, volá `ResetStuck()`.
+- **`StuckZMoveRule`** (`Threshold` 5 s): instantní, zavolá `ResetStuck()` a `ZMoveToOtherPlane()`
+  (motor přesun provede, jen když je v druhé rovině místo). Bez zámku — pohyb jede dál podle
+  standing rozkazu; běžící nižší pravidlo přeruší (příští krok začne znovu).
+- Debug (`MonsterAi`): purpurová čára od středu ke kotvě, když `StuckFor > 0`.
+
 ---
 
 ## Sleep / Wake

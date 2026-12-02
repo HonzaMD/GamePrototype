@@ -33,6 +33,10 @@ namespace Assets.Scripts.Ai
         [Tooltip("Čemu se vyhýbá (vč. potomků v hierarchii Ksid): nevleze do buňky s tím ani na to neskočí. Unknown = ničemu. Když v nebezpečí už stojí, test se vypne, ať z něj vyleze.")]
         public Ksid DangerKsid;
 
+        [Header("Stuck")]
+        [Tooltip("Poloměr [m] kotvy zaseknutí: když se příšera drží v tomhle kruhu, ačkoliv chce jít, roste MonsterBrain.StuckFor.")]
+        public float StuckRadius = 2.5f;
+
         [Header("Crawler")]
         [Tooltip("Nevleze do díry - hlídá hranu před sebou.")]
         public bool AvoidHoles = true;

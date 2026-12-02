@@ -46,5 +46,5 @@ MonoBehaviour:
   FruitPreferredWeight: 1
   FruitOtherWeight: 0.1
   FruitGap: 0.1
-  FruitActivateBaseChance: 0.005
+  FruitActivateBaseChance: 0.01
   FruitMonsterRadius: 12

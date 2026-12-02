@@ -106,6 +106,8 @@ namespace Assets.Scripts.Ai
             _ => base.DefaultLookAt(in d),
         };
 
+        protected override float StuckSpeed => MaxSpeedFloat;
+
         // Smycky a odrazy zdrzi pokrok k cili: perioda nejpomalejsiho clenu + let rovne po odrazu.
         protected override float ApproachSlack
         {

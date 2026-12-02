@@ -103,6 +103,7 @@ namespace Assets.Scripts.Ai
             if (directive.Kind == DirectiveKind.GoToward)
                 AiDebug.Line(from, directive.Target, Color.green);
             DrawDebugUnreachable(from);
+            DrawDebugStuck(from);
             DrawDebugSenses(from);
             DrawDebugStyle(from);
         }
@@ -144,11 +145,20 @@ namespace Assets.Scripts.Ai
 
         protected override Vector3 GetTargetPointer(float z) => new Vector3(targetPointer.x, targetPointer.y, z);
 
+        // Prejdi do druhe roviny Z. Motor presun provede v tomto kroku, jen kdyz je tam misto
+        // (dvoubunkove telo se nepresune nikdy).
+        public void ZMoveToOtherPlane()
+        {
+            desiredZMove = placeable.CellZ == 0 ? Map.Map.CellSize.z : -Map.Map.CellSize.z;
+        }
+
         private void Think()
         {
             var settings = AiSettings;
             if (settings == null)
                 return;
+
+            UpdateStuck();
 
             // 1) Modifiery - VZDY vsechny, shora dolu
             var modifiers = settings.Modifiers;
@@ -277,6 +287,7 @@ namespace Assets.Scripts.Ai
             ScratchPos = default;
             ScratchValue = 0;
             directive = default;        // Kind = None
+            ResetStuck();
             ResetSenses();
         }
     }

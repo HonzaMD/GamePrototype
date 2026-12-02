@@ -171,6 +171,7 @@
     <Compile Include="Assets\Scripts\Map\CellSecondary.cs" />
     <Compile Include="Assets\Scripts\Core\Game.cs" />
     <Compile Include="Assets\Scripts\Map\MapBase.cs" />
+    <Compile Include="Assets\Scripts\Ai\MonsterBrain.Stuck.cs" />
     <Compile Include="Assets\Scripts\Stuff\Character3.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\SpNode.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\ComponentTypeConverter.cs" />
@@ -203,6 +204,7 @@
     <Compile Include="Assets\Scripts\Map\OBBCellTest.cs" />
     <Compile Include="Assets\Scripts\Core\DebugModes.cs" />
     <Compile Include="Assets\Scripts\Bases\IActiveObject.cs" />
+    <Compile Include="Assets\Scripts\Ai\Rules\StuckZMoveRule.cs" />
     <Compile Include="Assets\Scripts\Core\MovingObjects.cs" />
     <Compile Include="Assets\Scripts\Bases\Trigger.cs" />
     <Compile Include="Assets\Scripts\Utils\Extensions.cs" />
