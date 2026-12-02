@@ -34,7 +34,7 @@ MonoBehaviour:
   SpStretchLimit: 20
   SpCompressLimit: 20
   SpMomentLimit: 20
-  RecievesOnCollisionEnter: 0
+  RecievesOnCollisionEnter: 1
   RecievesOnCollisionStay: 0
   HasMultiplePhysicsEvents: 0
   KnifeDmg: 0

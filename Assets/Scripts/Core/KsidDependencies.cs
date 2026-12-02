@@ -40,6 +40,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Knife, Ksid.ActivatesByThrow),
                 (Ksid.JoinerGlue, Ksid.ActivatesByThrow),
                 (Ksid.DeepGlue, Ksid.ActivatesByThrow),
+                (Ksid.Fruit, Ksid.ActivatesByThrow),
                 (Ksid.JoinerGlue, Ksid.DisconnectedByCatch),
                 (Ksid.StickyBomb, Ksid.DisconnectedByCatch),
                 (Ksid.Shit, Ksid.DisconnectedByCatch),

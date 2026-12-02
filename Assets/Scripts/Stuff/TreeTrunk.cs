@@ -76,6 +76,7 @@ namespace Assets.Scripts.Stuff
 
         private static readonly List<FruitCandidate> fruitCandidates = new List<FruitCandidate>();
         private static readonly List<TreeTrunk> roots = new List<TreeTrunk>();
+        private static readonly List<RbJoint> fruitJoints = new List<RbJoint>();
         private int fruitTick;
 
         protected override void AfterMapPlaced(Map.Map map, bool goesFromInventory)
@@ -421,23 +422,28 @@ namespace Assets.Scripts.Stuff
             var map = GetMap();
             fruitCandidates.Clear();
             roots.Clear();
+            fruitJoints.Clear();
             int aboveGround = 0;
-            int fruitCount = 0;
             float totalWeight = 0f;
 
-            CollectFruitInfo(this, map, ref aboveGround, ref fruitCount, ref totalWeight);
+            CollectFruitInfo(this, map, ref aboveGround, ref totalWeight);
+            int elements = GetRootElements(map);
 
-            if (totalWeight > 0f && Random.value < GetFruitChance(map, aboveGround, fruitCount))
+            if (totalWeight > 0f && Random.value < GetFruitChance(aboveGround, fruitJoints.Count, elements))
             {
                 CreateFruit(PickFruitSegment(totalWeight), map);
                 PayForFruit(map);
             }
 
+            if (fruitJoints.Count > 0 && Random.value < GetFruitActivateChance(elements))
+                TryActivateFruit(map);
+
             fruitCandidates.Clear();
             roots.Clear();
+            fruitJoints.Clear();
         }
 
-        private void CollectFruitInfo(TreeTrunk node, Map.Map map, ref int aboveGround, ref int fruitCount, ref float totalWeight)
+        private void CollectFruitInfo(TreeTrunk node, Map.Map map, ref int aboveGround, ref float totalWeight)
         {
             if (node.IsUnderground)
             {
@@ -446,9 +452,9 @@ namespace Assets.Scripts.Stuff
             else
             {
                 aboveGround++;
-                if (HasFruit(node))
+                if (TryGetFruitJoint(node, out var fruitJoint))
                 {
-                    fruitCount++;
+                    fruitJoints.Add(fruitJoint);
                 }
                 else
                 {
@@ -464,20 +470,24 @@ namespace Assets.Scripts.Stuff
             var child = node.FirstChild;
             while (child != null)
             {
-                CollectFruitInfo(child, map, ref aboveGround, ref fruitCount, ref totalWeight);
+                CollectFruitInfo(child, map, ref aboveGround, ref totalWeight);
                 child = child.NextSibling;
             }
         }
 
         // Plod = pripojeny RbJoint na Ksid.Fruit. Utrzeny/sebrany plod spoj zrusi, neni treba nic pamatovat.
-        private static bool HasFruit(TreeTrunk node)
+        private static bool TryGetFruitJoint(TreeTrunk node, out RbJoint fruitJoint)
         {
             var t = node.ParentForConnections;
             for (int i = 0; i < t.childCount; i++)
             {
                 if (t.GetChild(i).TryGetComponent(out RbJoint j) && j.IsConnected && j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Fruit))
+                {
+                    fruitJoint = j;
                     return true;
+                }
             }
+            fruitJoint = null;
             return false;
         }
 
@@ -506,20 +516,58 @@ namespace Assets.Scripts.Stuff
         }
 
         // Navrh, konstanty se budou ladit
-        private float GetFruitChance(Map.Map map, int aboveGround, int fruitCount)
+        private float GetFruitChance(int aboveGround, int fruitCount, int elements)
         {
             var s = TreeSettings;
             float size = Mathf.Clamp01((float)(aboveGround - s.FruitMinSegments) / Mathf.Max(1, s.FruitFullSegments - s.FruitMinSegments));
             if (size <= 0f)
                 return 0f;
 
-            // Raw: dluh v jednom koreni snizi soucet
+            float p = Mathf.Clamp01(s.FruitBaseChance * size * Mathf.Pow(s.FruitCountDecay, fruitCount));
+            return ApplyElementFactor(p, elements / s.FruitElementsPerRoll);
+        }
+
+        // Raw: dluh v jednom koreni snizi soucet
+        private static int GetRootElements(Map.Map map)
+        {
             int elements = 0;
             foreach (var root in roots)
                 elements += map.CellSim.GetElementRaw(map.WorldToCell(root.Center));
+            return elements;
+        }
 
-            float p = Mathf.Clamp01(s.FruitBaseChance * size * Mathf.Pow(s.FruitCountDecay, fruitCount));
-            return ApplyElementFactor(p, elements / s.FruitElementsPerRoll);
+        // Pri >= 0 elementech nula, s dluhem roste log2: pri -N zakladni sance, pri -3N dvojnasobna, -7N trojnasobna...
+        private float GetFruitActivateChance(int elements)
+        {
+            if (elements >= 0)
+                return 0f;
+            var s = TreeSettings;
+            return Mathf.Clamp01(s.FruitActivateBaseChance * Mathf.Log(1f - elements / s.FruitElementsPerRoll, 2f));
+        }
+
+        // Odpoji nahodny plod a aktivuje ho (ThrowAndConvert ho pri dotyku promeni v priseru).
+        // Jen kdyz plod umi promenu a v okoli neni prisera stejneho typu.
+        private void TryActivateFruit(Map.Map map)
+        {
+            if (!TreeSettings.FruitPrefab.TryGetComponent(out ThrowAndConvert tac))
+                return;
+            var monster = tac.ConvertTo;
+            if (monster == null)
+                return;
+            if (monster.Settings.SecondaryMapIndex == SecondaryMap.Beasts && IsMonsterNear(map, monster))
+                return;
+
+            var joint = fruitJoints[Random.Range(0, fruitJoints.Count)];
+            var fruit = joint.OtherObj;
+            joint.Disconnect();
+            fruit.TryActivateByThrow();
+        }
+
+        private bool IsMonsterNear(Map.Map map, Placeable monster)
+        {
+            float radius = TreeSettings.FruitMonsterRadius;
+            var r = new Vector2(radius, radius);
+            return map.Secondary(monster.Settings.SecondaryMapIndex).ContainsType(Center - r, r * 2f, monster.Ksid);
         }
 
         // rolls = elementy / FruitElementsPerRoll

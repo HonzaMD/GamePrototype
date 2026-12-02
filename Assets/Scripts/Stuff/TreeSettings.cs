@@ -65,6 +65,10 @@ namespace Assets.Scripts.Stuff
         public float FruitOtherWeight = 0.1f;
         [Tooltip("Mezera mezi spodkem vetve a plodem")]
         public float FruitGap = 0.1f;
+        [Tooltip("Sance na aktivaci a odpojeni plodu pri -FruitElementsPerRoll elementech (log2 rust s dluhem, pri >= 0 elementech nula)")]
+        public float FruitActivateBaseChance = 0.3f;
+        [Tooltip("Plod se neaktivuje, pokud je ve ctverci +-FruitMonsterRadius prisera, na kterou se promenuje")]
+        public float FruitMonsterRadius = 12f;
 
         public float GetGrowthDelay() => GrowthInterval + Random.Range(-GrowthIntervalRandom, GrowthIntervalRandom);
 

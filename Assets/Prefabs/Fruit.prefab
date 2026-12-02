@@ -121,6 +121,7 @@ GameObject:
   - component: {fileID: 9092079491078780828}
   - component: {fileID: 1174697848603979521}
   - component: {fileID: 7191515963471924692}
+  - component: {fileID: 8111514525984397081}
   m_Layer: 10
   m_Name: Fruit
   m_TagString: Untagged
@@ -215,3 +216,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 887b040782dfa464baf2ebe48d927bbf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &8111514525984397081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6688314906152617569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5f32bbbccfbdba4581dca8e5a812962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  convertTo: {fileID: 200132248817074010, guid: 713d37d26b6f6e941b20e9956dd5af6c,
+    type: 3}
