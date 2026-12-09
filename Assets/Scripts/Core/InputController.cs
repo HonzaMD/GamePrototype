@@ -330,5 +330,12 @@ namespace Assets.Scripts.Core
             float y = (mousePosInWord.y - cameraPos.y) * koef + cameraPos.y;
             return new(x, y, z);
         }
+
+        // Mysi paprsek z kamery, ze stejneho vzorku jako GetMousePosOnZPlane.
+        public Ray GetMouseRay()
+        {
+            Vector3 cameraPos = mouseSampled ? mouseRayOrigin : Camera.transform.position;
+            return new Ray(cameraPos, mousePosInWord - cameraPos);
+        }
     }
 }

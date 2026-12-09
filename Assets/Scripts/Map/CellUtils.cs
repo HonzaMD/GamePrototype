@@ -44,5 +44,8 @@ namespace Assets.Scripts.Map
         public static bool IsCellAligned(this CellFlags flags) => (flags & CellFlags.AllFullEx) != 0;
 
         public static bool HasSubFlag(this CellFlags flags, SubCellFlags flag, int cellz) => ((int)flags & ((int)flag << (Cell0Shift << cellz))) != 0;
+
+        // Bitmaska z rovin, ktere objekt zabira (bit 0 = z 0, bit 1 = z 0.5).
+        public static int ZPlanesOf(Placeable p) => p.CellBlocking.IsDoubleCell() ? 3 : 1 << p.CellZ;
     }
 }

@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using Assets.Scripts.Bases;
+using Assets.Scripts.Utils;
+using UnityEngine;
+
+namespace Assets.Scripts.Core.Highlight
+{
+    /// <summary>
+    /// Zvyrazneni objektu obrysem (kresli HighlightOutlinePass). Zdroje kazdy snimek posilaji Submit,
+    /// Commit na konci Update porovna s minulym snimkem a prepne bit Highlight v renderingLayerMask.
+    /// Co nikdo neposle, zhasne - objekty se neodregistrovavaji, objekt odesly do poolu prosti vypadne.
+    /// </summary>
+    public class HighlightManager
+    {
+        /// <summary>Index "Highlight" v Project Settings > Tags and Layers > Rendering Layers.</summary>
+        public const int RenderingLayer = 16;
+        public const uint RenderingLayerBit = 1u << RenderingLayer;
+
+        private HashSet<Label> current = new();
+        private HashSet<Label> previous = new();
+        // Renderery oznacene pri Mark. Odznacuje se podle nich, ne novym hledanim, at zmena hierarchie nenecha bit viset.
+        private readonly Dictionary<Label, List<Renderer>> marked = new();
+
+        public bool HasAny => marked.Count > 0;
+
+        /// <summary>Zvyrazni label vcetne synu (ocekava KillableLabel).</summary>
+        public void Submit(Label label)
+        {
+            if (label)
+                current.Add(label);
+        }
+
+        public void Commit()
+        {
+            foreach (var l in previous)
+            {
+                if (!current.Contains(l))
+                    Unmark(l);
+            }
+            foreach (var l in current)
+            {
+                if (!previous.Contains(l))
+                    Mark(l);
+            }
+            (previous, current) = (current, previous);
+            current.Clear();
+        }
+
+        private void Mark(Label label)
+        {
+            var renderers = ListPool<Renderer>.Rent();
+            CollectRenderers(label.transform, renderers);
+            foreach (var r in renderers)
+                r.renderingLayerMask |= RenderingLayerBit;
+            marked.Add(label, renderers);
+        }
+
+        // Renderery labelu a jeho synu. Do killable labelu (samostatny objekt) a IConnectable (spoj) se nesestupuje.
+        private static void CollectRenderers(Transform root, List<Renderer> output)
+        {
+            var stack = ListPool<Transform>.Rent();
+            stack.Add(root);
+            while (stack.Count > 0)
+            {
+                var t = stack[^1];
+                stack.RemoveAt(stack.Count - 1);
+                if (t != root && ((t.TryGetComponent(out Label l) && l.CanBeKilled) || t.TryGetComponent(out IConnectable _)))
+                    continue;
+                if (t.TryGetComponent(out Renderer r))
+                    output.Add(r);
+                for (int i = 0; i < t.childCount; i++)
+                    stack.Add(t.GetChild(i));
+            }
+            stack.Return();
+        }
+
+        private void Unmark(Label label)
+        {
+            if (!marked.Remove(label, out var renderers))
+                return;
+            foreach (var r in renderers)
+            {
+                if (r)
+                    r.renderingLayerMask &= ~RenderingLayerBit;
+            }
+            renderers.Return();
+        }
+    }
+}

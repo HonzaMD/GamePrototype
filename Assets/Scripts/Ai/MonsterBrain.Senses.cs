@@ -206,11 +206,8 @@ namespace Assets.Scripts.Ai
         {
             r.Position = c.Center;
             r.Value = Mathf.Sqrt(c.Dist2);
-            r.ZPlanes = ZPlanesOf(c.P);
+            r.ZPlanes = CellUtils.ZPlanesOf(c.P);
         }
-
-        // Bitmaska z rovin, ktere objekt zabira (bit 0 = z 0, bit 1 = z 0.5).
-        public static int ZPlanesOf(Placeable p) => p.CellBlocking.IsDoubleCell() ? 3 : 1 << p.CellZ;
 
         public static float PlaneZ(int cellZ) => cellZ * Map.Map.CellSize.z;
 

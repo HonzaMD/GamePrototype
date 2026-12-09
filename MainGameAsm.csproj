@@ -62,6 +62,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Bases\CollisionForceToSp.cs" />
+    <Compile Include="Assets\Scripts\Core\Highlight\MouseHighlightSelector.cs" />
     <Compile Include="Assets\Scripts\Core\TimeOfDay.cs" />
     <Compile Include="Assets\Scripts\Stuff\ChLegsArms.cs" />
     <Compile Include="Assets\Scripts\Stuff\Knife.cs" />
@@ -143,8 +144,9 @@
     <Compile Include="Assets\Scripts\Map\MapSecondary.cs" />
     <Compile Include="Assets\Scripts\Stuff\PlankSegment.cs" />
     <Compile Include="Assets\Scripts\Bases\ICanActivate.cs" />
-    <Compile Include="Assets\Scripts\Ai\JumperStyle.cs" />
+    <Compile Include="Assets\Scripts\Core\Highlight\HighlightManager.cs" />
     <Compile Include="Assets\Scripts\Utils\BinaryHeap.cs" />
+    <Compile Include="Assets\Scripts\Ai\JumperStyle.cs" />
     <Compile Include="Assets\Scripts\Map\Visibility\DarkCaster.cs" />
     <Compile Include="Assets\Scripts\Map\Visibility\MeshBuilder.cs" />
     <Compile Include="Assets\Scripts\Stuff\DeepGlue.cs" />
@@ -203,14 +205,15 @@
     <Compile Include="Assets\Scripts\Map\Cell.cs" />
     <Compile Include="Assets\Scripts\Map\OBBCellTest.cs" />
     <Compile Include="Assets\Scripts\Core\DebugModes.cs" />
-    <Compile Include="Assets\Scripts\Bases\IActiveObject.cs" />
     <Compile Include="Assets\Scripts\Ai\Rules\StuckZMoveRule.cs" />
+    <Compile Include="Assets\Scripts\Bases\IActiveObject.cs" />
     <Compile Include="Assets\Scripts\Core\MovingObjects.cs" />
     <Compile Include="Assets\Scripts\Bases\Trigger.cs" />
     <Compile Include="Assets\Scripts\Utils\Extensions.cs" />
     <Compile Include="Assets\Scripts\Map\Levels\BallonTests.cs" />
     <Compile Include="Assets\Scripts\Stuff\PosDebugger.cs" />
     <Compile Include="Assets\Scripts\Map\ILevelPlaceabe.cs" />
+    <Compile Include="Assets\Scripts\Core\Highlight\HighlightOutlinePass.cs" />
     <Compile Include="Assets\Scripts\Ai\Rules\RoamRule.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\Inventory.cs" />
     <Compile Include="Assets\Scripts\Stuff\TreeSettings.cs" />
