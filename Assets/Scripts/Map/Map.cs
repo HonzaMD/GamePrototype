@@ -150,7 +150,7 @@ namespace Assets.Scripts.Map
             int cellPosY = posFl.y * sizex;
             #endregion
 
-            LeavingCheck(p, pos, pos2);
+            LeavingCheck(p.CellBlocking, pos, pos2);
 
             if (p.Settings.IsOBB)
             {
@@ -195,7 +195,7 @@ namespace Assets.Scripts.Map
             {
                 if (TrySecondaryMove(p, placedPositionOld, sizeOld))
                     return;
-                Move2(p, posOld, pos2Old);
+                Move2(p, blockingOld, posOld, pos2Old);
                 return;
             }
 
@@ -214,7 +214,7 @@ namespace Assets.Scripts.Map
             if (TrySecondaryMove(p, placedPositionOld, sizeOld))
                 return;
 
-            LeavingCheck(p, posOld, pos2Old);
+            LeavingCheck(p.CellBlocking, posOld, pos2Old);
 
             var posFlOld = Vector2Int.FloorToInt(posOld);
             var pos2ClOld = Vector2Int.CeilToInt(pos2Old);
@@ -308,9 +308,10 @@ namespace Assets.Scripts.Map
             return false;
         }
 
-        private void Move2(Placeable p, Vector2 posOld, Vector2 pos2Old)
+        // Blocking se zmenil: test pisku i pro rovinu, kterou objekt opustil (nove blokovani ji uz nemusi mit)
+        private void Move2(Placeable p, CellFlags blockingOld, Vector2 posOld, Vector2 pos2Old)
         {
-            LeavingCheck(p, posOld, pos2Old);
+            LeavingCheck(blockingOld | p.CellBlocking, posOld, pos2Old);
 
             #region Coords Prep CopyPaste
             var posFlOld = Vector2Int.FloorToInt(posOld);
@@ -359,7 +360,7 @@ namespace Assets.Scripts.Map
             posOld.Scale(CellSize2dInv);
             var pos2Old = new Vector2(sizeOld.x * CellSize2dInv.x + posOld.x, sizeOld.y * CellSize2dInv.y + posOld.y);
 
-            LeavingCheck(p, posOld, pos2Old);
+            LeavingCheck(blockingOld | p.CellBlocking, posOld, pos2Old);
 
             var posFlOld = Vector2Int.FloorToInt(posOld);
             var pos2ClOld = Vector2Int.CeilToInt(pos2Old);
@@ -403,12 +404,12 @@ namespace Assets.Scripts.Map
                         cells[cellPosY + x].Remove(p, ksids);
         }
 
-        private void LeavingCheck(Placeable p, Vector2 posOld, Vector2 pos2Old)
+        private void LeavingCheck(CellFlags blocking, Vector2 posOld, Vector2 pos2Old)
         {
             CellFlags sandFilter = CellFlags.Free;
-            if (p.CellBlocking.IsPartBlock0())
+            if (blocking.IsPartBlock0())
                 sandFilter = CellFlags.Cell0Sand;
-            if (p.CellBlocking.IsPartBlock1())
+            if (blocking.IsPartBlock1())
                 sandFilter |= CellFlags.Cell1Sand;
 
             if (sandFilter == CellFlags.Free)

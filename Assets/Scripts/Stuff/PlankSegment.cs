@@ -8,7 +8,9 @@ using UnityEngine;
 
 public class PlankSegment : Placeable
 {
-    internal static void AddToMap(Map map, PlankSegment prototype, Transform parent, Vector3 start, Vector3 end)
+    // Rada segmentu od start do end, spojena SP (nebo RB, kdyz se nema k cemu chytit).
+    // segmentsOut: volitelne vrati vytvorene segmenty v poradi, joint vede vzdy z [i] do [i+1].
+    internal static void AddToMap(Map map, Placeable prototype, Transform parent, Vector3 start, Vector3 end, List<Placeable> segmentsOut = null)
     {
         if (start.y > end.y)
             (start, end) = (end, start);
@@ -42,6 +44,7 @@ public class PlankSegment : Placeable
         var connector = new SpConnectionFinder(segments, map);
         connector.TryConnect();
 
+        segmentsOut?.AddRange(segments);
         segments.Return();
     }
 }

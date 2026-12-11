@@ -74,6 +74,7 @@ namespace Assets.Scripts.Core
         Fruit,
         Shit,
         GoldenGravel,
+        Door,
     }
 
     public static class KsidX

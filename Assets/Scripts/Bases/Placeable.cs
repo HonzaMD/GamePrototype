@@ -409,8 +409,16 @@ public class Placeable : Label, ILevelPlaceabe
     internal void SpFall(int index)
     {
         if (spNodeIndex == index)
+        {
+            BeforeSpFall();
             AttachRigidBody(true, false);
+        }
     }
+
+    /// <summary>
+    /// Uzel opousti StaticPhysics a dostane aktivni RB. Vola se pred AttachRigidBody, SpNodeIndex je jeste platny.
+    /// </summary>
+    protected virtual void BeforeSpFall() { }
 
     internal void SpConnectEdgeAsRb(ref OutputCommand cmd)
     {

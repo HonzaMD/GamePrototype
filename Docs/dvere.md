@@ -1,0 +1,32 @@
+# Posuvné dveře (`Stuff/DoorSegment.cs`)
+
+Dveře jsou řada `DoorSegment` (jako žebřík), propojená SP jointy a obousměrným spojovým seznamem `Prev/Next`. Vytváří je `DoorSegment.AddToMap` (nad `PlankSegment.AddToMap`).
+
+## Struktura
+- Žádný řídicí segment: každý segment drží svůj stav (`closedZ`, `progress`, `opening`). Všechny začnou pohyb ve stejném snímku, takže jsou synchronní.
+- Seznam = co tvoří jedny dveře. Hledání po jointech by spojilo sousední dveře (`SpConnectionFinder` je slepí k sobě).
+- Rozpad: joint mezi sousedy má `EnableRbjCleanup` na obou koncích, `RbJointCleanup` rozpojí seznam. Odtržená část pokračuje v pohybu, dokud je v SP.
+- Pád SP→RB joint nezabije (`SpConnectEdgeAsRb` ho jen převede), seznam přežije.
+
+## Ovládání
+- `ICanActivate.Activate` na kterémkoli segmentu: když jsou všechny segmenty v SP (`SpNodeIndex != 0`), přepne cíl celých dveří. Jinak nic.
+- Pohyb po Z ven z mapy: rovina 0 → −0,5, rovina 0,5 → 1. XY se nemění, SP (2D) ani `CellZ` to neovlivní.
+- Kinematické RB (`AttachRigidBody(false, true)`) má segment jen během pohybu (`isMoving` = registrace `IActiveObject` + RB). Stojící dveře, i otevřené, RB nemají. Pohyb `MovePosition`, odtlačí vše; zavření proběhne vždy. Na konci pohybu se Z nastaví přímo (`SetZ`), protože RB se uvolní dřív, než by se `MovePosition` projevil.
+- `Cleanup` RB neuvolňuje: `Kill` i `InventoryPush` odpojí `RbLabel` přes `DetachKilledChild` už předtím.
+- Každý tick pohybu se odpojí RbJointy s RB spojením (lano, bomba). SP jointy zůstanou. `LegArm` zůstává — logika končetin pracuje jen s XY, Z je jen vizuální cíl IK.
+
+## Mapa a písek
+- Plně otevřené dveře mají `CellBlocking = Free` (`RefreshCoordinates`). Blokování se vrací hned na začátku zavírání.
+- Při změně blokování `map.Move` → `LeavingCheck` s blokováním starým | novým → `FreeSand` test → `SandCombiner` na dveřích se rozpadne. (Test kolapsu bere objekty podle `CellBlocking` a porovnává jen XY, proto samotný posun v Z nestačí.)
+
+## Pád z SP
+- `Placeable.BeforeSpFall` (před `AttachRigidBody` v `SpFall`): segment okamžitě skočí na `closedZ` a uvolní kinematické RB. Dynamické RB má zamčené Z.
+- Prasklina (`RemoveJoint`) přichází v dávce před `FallNode`, takže se dveře nejdřív rozdělí a zavřou se jen padající části.
+
+## Konstanty
+`OpenDistance = 0.5`, `OpenDuration = 1 s` — v kódu.
+
+## K ověření
+- Kinematické `MovePosition` při `FreezePositionZ` na `RBRoot`.
+- Zda se probudí spící RB ležící na dveřích, když odjedou.
+- `CollisionForceToSp` na RbBase: odtlačování převádí síly do SP dveří — při velkém tlaku může prasknout uchycení.

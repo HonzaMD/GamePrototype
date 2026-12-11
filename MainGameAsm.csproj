@@ -65,6 +65,7 @@
     <Compile Include="Assets\Scripts\Core\Highlight\MouseHighlightSelector.cs" />
     <Compile Include="Assets\Scripts\Core\TimeOfDay.cs" />
     <Compile Include="Assets\Scripts\Stuff\ChLegsArms.cs" />
+    <Compile Include="Assets\Scripts\Stuff\DoorSegment.cs" />
     <Compile Include="Assets\Scripts\Stuff\Knife.cs" />
     <Compile Include="Assets\Scripts\Core\Ksids.cs" />
     <Compile Include="Assets\Scripts\Map\Levels\LevelDirtTest.cs" />
