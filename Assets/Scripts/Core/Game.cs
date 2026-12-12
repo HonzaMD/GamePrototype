@@ -50,7 +50,6 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
 
     /// <summary>Zvyrazneni obrysem: Submit kazdy snimek, Commit vola Game na konci Update.</summary>
     public HighlightManager Highlights { get; } = new();
-    private readonly MouseHighlightSelector mouseHighlight = new();
 
     private static readonly ProfilerMarker markerInput = new("MyGame.Input");
     private static readonly ProfilerMarker markerTriggers = new("MyGame.Triggers");
@@ -194,8 +193,6 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
                     MapWorlds.ProcessCellStateTests(10);
                 UpdateTimes[5] = (sw.Elapsed - swStart).TotalMilliseconds;
             }
-            // i v pauze hrace - zvyrazneni je prezentace
-            mouseHighlight.GameUpdate(Highlights);
             Highlights.Commit();
             //UpdateReflectionProbes();
             updateTicker++;

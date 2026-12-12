@@ -8,8 +8,14 @@ Dveře jsou řada `DoorSegment` (jako žebřík), propojená SP jointy a obousm�
 - Rozpad: joint mezi sousedy má `EnableRbjCleanup` na obou koncích, `RbJointCleanup` rozpojí seznam. Odtržená část pokračuje v pohybu, dokud je v SP.
 - Pád SP→RB joint nezabije (`SpConnectEdgeAsRb` ho jen převede), seznam přežije.
 
+## V levelu
+- Písmenko `d` (`LevelBase.SearchDoor`). Sousedící písmenka, i diagonálně, tvoří jednu oblast, tedy jedno místo dveří. Dvoje různé dveře proto musí mít mezi sebou mezeru.
+- Dveře vedou podél delšího rozměru oblasti (čtverec a jedno písmenko = svisle): podél od hrany k hraně krajních buněk, napříč středem buňky. Posunuté řady dají šikmé dveře.
+- Na každé místo se postaví dvoje samostatné dveře, v rovině 0 a 0,5. Otevírají se každé zvlášť.
+- Collider segmentu má hloubku 0,44, aby mezi rovinami zbyla mezera 0,06. `SpConnectionFinder` spojuje objekty do 0,05, s hloubkou 0,45 by o spojení obojích dveří rozhodovalo zaokrouhlení.
+
 ## Ovládání
-- `ICanActivate.Activate` na kterémkoli segmentu: když jsou všechny segmenty v SP (`SpNodeIndex != 0`), přepne cíl celých dveří. Jinak nic.
+- `IInteractive` (`Ksid.Interactive`), klik na kterýkoli segment. `CanInteract`: segment pod myší je do 1,5 m od `ArmSphere` a všechny segmenty jsou v SP (`SpNodeIndex != 0`); obrys dostanou celé dveře, popis „Otevřít“/„Zavřít“. `Interact` přepne cíl celých dveří. Viz `eventy-a-commandy.md`.
 - Pohyb po Z ven z mapy: rovina 0 → −0,5, rovina 0,5 → 1. XY se nemění, SP (2D) ani `CellZ` to neovlivní.
 - Kinematické RB (`AttachRigidBody(false, true)`) má segment jen během pohybu (`isMoving` = registrace `IActiveObject` + RB). Stojící dveře, i otevřené, RB nemají. Pohyb `MovePosition`, odtlačí vše; zavření proběhne vždy. Na konci pohybu se Z nastaví přímo (`SetZ`), protože RB se uvolní dřív, než by se `MovePosition` projevil.
 - `Cleanup` RB neuvolňuje: `Kill` i `InventoryPush` odpojí `RbLabel` přes `DetachKilledChild` už předtím.
@@ -27,6 +33,6 @@ Dveře jsou řada `DoorSegment` (jako žebřík), propojená SP jointy a obousm�
 `OpenDistance = 0.5`, `OpenDuration = 1 s` — v kódu.
 
 ## K ověření
-- Kinematické `MovePosition` při `FreezePositionZ` na `RBRoot`.
+- Plynulý posun: `FreezePositionZ` brzdil i `MovePosition`, `RbLabel.SetKinematic` ho proto u kinematického RB uvolňuje.
 - Zda se probudí spící RB ležící na dveřích, když odjedou.
 - `CollisionForceToSp` na RbBase: odtlačování převádí síly do SP dveří — při velkém tlaku může prasknout uchycení.

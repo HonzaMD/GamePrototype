@@ -47,18 +47,23 @@ namespace Assets.Scripts.Bases
 
         private Label SubLabel => transform.GetComponentInFirstChild<Label>().ToRealNull();
 
-        public override void Init(Map.Map map) => isAlive = true;
+        public override void Init(Map.Map map)
+        {
+            isAlive = true;
+            // Pri zabiti ditete se odpojime driv, nez jeho spoje snizi citac
+            connectionCounter = 0;
+        }
 
         public void Init(bool startMoving, bool stopMoving, bool incConnection)
         {
             if (startMoving)
             {
-                Rigidbody.isKinematic = false;
+                SetKinematic(false);
                 PlaceableC.RegisterMovingObjRecursivelly();
             }
             else if (stopMoving)
             {
-                Rigidbody.isKinematic = true;
+                SetKinematic(true);
             }
             
             if (incConnection)
@@ -74,8 +79,18 @@ namespace Assets.Scripts.Bases
             }
             else
             {
-                Rigidbody.isKinematic = true;
+                SetKinematic(true);
             }
+        }
+
+        // Zamcene Z plati i pro MovePosition, kinematicke RB ho proto ma volne (posuvne dvere)
+        private void SetKinematic(bool kinematic)
+        {
+            var rb = Rigidbody;
+            rb.isKinematic = kinematic;
+            rb.constraints = kinematic
+                ? rb.constraints & ~RigidbodyConstraints.FreezePositionZ
+                : rb.constraints | RigidbodyConstraints.FreezePositionZ;
         }
 
         public void ChengeConnectionCounter(int delta)

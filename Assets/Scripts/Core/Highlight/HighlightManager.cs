@@ -23,6 +23,9 @@ namespace Assets.Scripts.Core.Highlight
 
         public bool HasAny => marked.Count > 0;
 
+        /// <summary>Spolecna barva vsech obrysu. Kdo posila Submit, nastavuje ji kazdy snimek s nim.</summary>
+        public Color OutlineColor { get; set; } = Color.white;
+
         /// <summary>Zvyrazni label vcetne synu (ocekava KillableLabel).</summary>
         public void Submit(Label label)
         {

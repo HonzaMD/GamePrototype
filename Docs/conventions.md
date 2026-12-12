@@ -271,6 +271,8 @@ Buňky jsou v gridu, ale jejich obsah (`Cell.listInfo`) ukazuje do sdíleného p
 ### Kinematické RB
 Objekt může mít RB, ale `isKinematic = true` — nepohybuje se, Unity ho nesimuuje. Takový RB existuje čistě kvůli **RbJointům**: když jiný pohyblivý objekt potřebuje se k tomuto přichytit pomocí `FixedJoint`, oba konce joinu musí mít RB. Jakmile se všechny joiny odpojí (`connectionCounter == 0`), kinematický `RbLabel` se sám zruší.
 
+Druhé použití jsou posuvné dveře: po dobu pohybu drží kinematické RB a hýbou jím přes `MovePosition` ([dvere.md](dvere.md)). Osu Z má zamčenou jen dynamické RB, protože zámek platí i pro `MovePosition`. Přepíná to `RbLabel.SetKinematic`, jinde `isKinematic` nenastavuj.
+
 ### Přechody
 - `AttachRigidBody()` — vytvoří `RbLabel` (z poolu), přesune `Placeable` jako dítě, nastaví hmotnost.
 - `DetachRigidBody()` — přesune `Placeable` zpět na `LevelGroup`, zničí `RbLabel` (do poolu).

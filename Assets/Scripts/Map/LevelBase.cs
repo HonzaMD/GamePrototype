@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Core;
+using Assets.Scripts.Stuff;
 using Assets.Scripts.Utils;
 using System;
 using System.Collections.Generic;
@@ -23,6 +24,7 @@ namespace Assets.Scripts.Map
         private ILevelPlaceabe treeTrunk;
         private ILevelPlaceabe basicDirt;
         private ILevelPlaceabe dirtElSrc;
+        private readonly HashSet<Vector2Int> doorCells = new(); // pismenka dveri, ktera uz patri nejake oblasti
 
         private void InitPlaceableCache(PrefabsStore prefabsStore, List<Placeable> toConnect)
         {
@@ -30,6 +32,7 @@ namespace Assets.Scripts.Map
             treeTrunk = new SecondPhasePlacer(prefabsStore.TreeTrunk);
             basicDirt = new ConnectSpPlacer(prefabsStore.BasicDirt, toConnect);
             dirtElSrc = new ConnectSpPlacer(prefabsStore.DirtElSrc, toConnect);
+            doorCells.Clear();
         }
 
 
@@ -73,7 +76,7 @@ namespace Assets.Scripts.Map
                 yield return d;
         }
 
-        private Vector2 ToWorld(int x, int y)
+        private Vector2 ToWorld(float x, float y)
         {
             var pos = new Vector2(x + levelOffset.x, y + levelOffset.y);
             pos.Scale(Map.CellSize2d);
@@ -93,6 +96,7 @@ namespace Assets.Scripts.Map
                 case 'R': return SearchLadder(ch, x, y, prefabsStore);
                 case 'O':
                 case 'P': return SearchRope(ch, x, y);
+                case 'd': return SearchDoor(ch, x, y);
                 case 'm': return prefabsStore.SmallMonster;
                 case 'o': return prefabsStore.WallFollower;
                 case 'b': return prefabsStore.BalloonMonster;
@@ -124,6 +128,60 @@ namespace Assets.Scripts.Map
                 return null;
 
             return new RopePlacer(start, end, Map.CellSize.z, start.x != end.x);
+        }
+
+        // Oblast = sousedici pismenka (i diagonalne). Dvere vedou podel jejiho delsiho rozmeru (ctverec = svisle):
+        // podel od hrany k hrane krajnich bunek, napric stredem bunky.
+        private ILevelPlaceabe SearchDoor(char ch, int x, int y)
+        {
+            var first = new Vector2Int(x, y);
+            if (!doorCells.Add(first))
+                return null;
+
+            var area = new List<Vector2Int> { first };
+            var min = first;
+            var max = first;
+            for (int i = 0; i < area.Count; i++)
+            {
+                min = Vector2Int.Min(min, area[i]);
+                max = Vector2Int.Max(max, area[i]);
+
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        var c = area[i] + new Vector2Int(dx, dy);
+                        if (GetChar(c.x, c.y) == ch && doorCells.Add(c))
+                            area.Add(c);
+                    }
+                }
+            }
+
+            int along = max.y - min.y >= max.x - min.x ? 1 : 0;
+            return new DoorPlacer(
+                DoorEnd(area, along, min[along], min[along]),
+                DoorEnd(area, along, max[along], max[along] + 1));
+        }
+
+        // line: krajni radek (sloupec) oblasti, edge: hrana bunky, na ktere dvere konci
+        private Vector2 DoorEnd(List<Vector2Int> area, int along, int line, int edge)
+        {
+            int across = 1 - along;
+            int from = int.MaxValue;
+            int to = int.MinValue;
+            foreach (var c in area)
+            {
+                if (c[along] == line)
+                {
+                    from = Mathf.Min(from, c[across]);
+                    to = Mathf.Max(to, c[across]);
+                }
+            }
+
+            Vector2 pos = default;
+            pos[along] = edge;
+            pos[across] = (from + to) / 2 + 0.5f;
+            return ToWorld(pos.x, pos.y);
         }
 
         private bool SearchLongItem(char ch, bool lowCorner, int x, int y, out Vector2 start, out Vector2 end)
@@ -205,6 +263,27 @@ namespace Assets.Scripts.Map
             void ILevelPlaceabe.Instantiate(Map map, Transform parent, Vector3 pos)
             {
                 PlankSegment.AddToMap(map, Game.Instance.PrefabsStore.LadderSegment, parent, start.AddZ(z), end.AddZ(z));
+            }
+            bool ILevelPlaceabe.SecondPhase => true;
+            Placeable ILevelPlaceabe.Prototype => throw new NotSupportedException();
+        }
+
+        // Dvoje samostatne dvere, v kazde rovine jedny
+        private class DoorPlacer : ILevelPlaceabe
+        {
+            private readonly Vector2 start;
+            private readonly Vector2 end;
+
+            public DoorPlacer(Vector2 start, Vector2 end)
+            {
+                this.start = start;
+                this.end = end;
+            }
+
+            void ILevelPlaceabe.Instantiate(Map map, Transform parent, Vector3 pos)
+            {
+                DoorSegment.AddToMap(map, parent, start.AddZ(0), end.AddZ(0));
+                DoorSegment.AddToMap(map, parent, start.AddZ(Map.CellSize.z), end.AddZ(Map.CellSize.z));
             }
             bool ILevelPlaceabe.SecondPhase => true;
             Placeable ILevelPlaceabe.Prototype => throw new NotSupportedException();

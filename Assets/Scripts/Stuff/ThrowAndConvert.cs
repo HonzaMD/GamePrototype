@@ -8,7 +8,7 @@ namespace Assets.Scripts.Stuff
     /// Aktivuje se hodem, pri prvnim dotyku po aktivaci se promeni v objekt z convertTo.
     /// </summary>
     [RequireComponent(typeof(PlaceableSibling))]
-    public class ThrowAndConvert : MonoBehaviour, IHasCleanup, ICanActivate, IPhysicsEvents
+    public class ThrowAndConvert : MonoBehaviour, IHasCleanup, IThrowActivate, IPhysicsEvents
     {
         [SerializeField] private Placeable convertTo;
 

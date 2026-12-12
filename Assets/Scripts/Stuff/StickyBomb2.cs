@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Stuff
 {
-    public class StickyBomb2 : StickyRingBase, ICanActivate, ISimpleTimerConsumer
+    public class StickyBomb2 : StickyRingBase, IThrowActivate, ISimpleTimerConsumer
     {
         private int activeTag;
         public Renderer Renderer;
@@ -28,8 +28,8 @@ namespace Assets.Scripts.Stuff
         {
             if (!IsActive)
             {
-                SetShader(1, Time.time, Time.time + 10);
-                this.Plan(10);
+                SetShader(1, Time.time, Time.time + 5);
+                this.Plan(5);
             }
         }
 

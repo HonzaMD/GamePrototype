@@ -42,7 +42,9 @@ The world is divided into 0.5×0.5×0.5m cells. `Map` provides spatial queries a
 
 ### Character System (`Assets/Scripts/Stuff/Character3.cs`)
 
-`Character3` is a 13-state machine controlling the player. States cover: `EmptyHands`, `PickupPrepare`, `Pickup`, `TryHold`, `ItemAdjust`, `Throw`, `ThrowReload`, `ItemUse`, `ItemAnimation`, etc. The `IHoldActivate` interface on held items is called when the player uses them (e.g., `Knife` triggers its stab animation this way). `ICanActivate` is called on thrown/launched items (e.g., bomb activation on throw).
+`Character3` is a 13-state machine controlling the player. States cover: `EmptyHands`, `PickupPrepare`, `Pickup`, `TryHold`, `ItemAdjust`, `Throw`, `ThrowReload`, `ItemUse`, `ItemAnimation`, etc. The `IHoldActivate` interface on held items is called when the player uses them (e.g., `Knife` triggers its stab animation this way). `IThrowActivate` is called on thrown/launched items (e.g., bomb activation on throw).
+
+What the left mouse button will do is decided every `Update` by `InputController.EvaluateAction` and stored in a one-frame `PlayerAction` (cursor marker / outline / text + `ActionKind`): first the held item (`IHandAimer`), then the object under the mouse (`IInteractive`), otherwise `Default` (use held item, pick up). The click carries the reserved `ActionKind` into `FixedUpdate`, where all conditions are tested again. See `Docs/eventy-a-commandy.md`.
 
 ### Static Physics (`Assets/Scripts/Core/StaticPhysics/`)
 
@@ -75,8 +77,10 @@ WaitForFixedUpdate coroutine (after every Physics.Simulate)
 | Interface | Purpose |
 |-----------|---------|
 | `IActiveObject` | Opt-in to `GameUpdate`/`GameFixedUpdate` calls from `Game`; register manually via `Game.Instance.ActivateObject`/`DeactivateObject` |
-| `ICanActivate` | Called when a thrown/launched item is activated (via `TryActivateByThrow()`) |
+| `IThrowActivate` | Called when a thrown/launched item is activated (via `TryActivateByThrow()`) |
 | `IHoldActivate` | Called when player uses a held item (via `TryActivateInHand()`) |
+| `IHandAimer` | Held item sets cursor/text before the click and may reserve it (`Ksid.AimsInHand`) |
+| `IInteractive` | World object the player can click on (`Ksid.Interactive`) |
 | `ISimpleTimerConsumer` | Callback from the unified `Timer` system |
 
 ### Utilities

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Stuff
 {
-    public class JoinerGlue : StickyBase, ICanActivate
+    public class JoinerGlue : StickyBase, IThrowActivate
     {
         private const float MaxGraphSqrDistance = 1f;
         private const int FixedSlot = 0;

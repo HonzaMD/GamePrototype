@@ -8,12 +8,11 @@ namespace Assets.Scripts.Core.Highlight
     /// <summary>
     /// Pixelovy svitici obrys kolem rendereru s bitem HighlightManager.RenderingLayerBit.
     /// 1) renderery do masky bez depth testu (obrys prosvita pres popredi),
-    /// 2) fullscreen: pixely do vzdalenosti Thickness od masky dostanou HDR barvu.
+    /// 2) fullscreen: pixely do vzdalenosti Thickness od masky dostanou HDR barvu (HighlightManager.OutlineColor).
     /// Vkladat Before Post Process, at obrys rozzari bloom.
     /// </summary>
     public class HighlightOutlinePass : CustomPass
     {
-        [ColorUsage(false)] public Color OutlineColor = new(1f, 0.85f, 0.4f);
         [Tooltip("Nasobi barvu; nad 1 obrys rozzari bloom")]
         [Min(0)] public float Intensity = 4f;
         [Tooltip("Tloustka obrysu v pixelech")]
@@ -53,7 +52,7 @@ namespace Assets.Scripts.Core.Highlight
 
             ctx.propertyBlock.SetTexture(maskId, mask);
             // SetVector, ne SetColor: ta by prevadela sRGB->linear az po vynasobeni intenzitou
-            ctx.propertyBlock.SetVector(colorId, OutlineColor.linear * Intensity);
+            ctx.propertyBlock.SetVector(colorId, game.Highlights.OutlineColor.linear * Intensity);
             ctx.propertyBlock.SetFloat(thicknessId, Thickness);
             CoreUtils.SetRenderTarget(ctx.cmd, ctx.cameraColorBuffer, ClearFlag.None);
             CoreUtils.DrawFullScreen(ctx.cmd, outlineMaterial, ctx.propertyBlock, shaderPassId: 0);

@@ -48,6 +48,7 @@ MonoBehaviour:
   - DamageType: 17
     Resistance: 0
     Armor: 140
+  EnergySettings: {fileID: 0}
   ActivityAnimation:
     serializedVersion: 2
     m_Curve: []

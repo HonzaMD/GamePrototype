@@ -196,8 +196,10 @@ public class Character3 : ChLegsArms, IHasInventory
 
         bool mouseDown = input.PrimaryPressed && cState != ControlState.ItemAnimation;
         bool mouseUp = input.PrimaryReleased;
+        // Klik zabrany pro drzenou vec nebo objekt pod mysi nesmi udelat nic jineho (hod, sbirani).
+        bool defaultClick = mouseDown && input.PrimaryKind == ActionKind.Default;
 
-        if (mouseDown && (cState is ControlState.PickupPrepare or ControlState.EmptyHands || (cState is ControlState.ItemUse && input.PrimaryPressedWithPickup)))
+        if (defaultClick && (cState is ControlState.PickupPrepare or ControlState.EmptyHands || (cState is ControlState.ItemUse && input.PrimaryPressedWithPickup)))
         {
             desiredPickUp = false;
             pickupToHold = true;
@@ -260,16 +262,24 @@ public class Character3 : ChLegsArms, IHasInventory
             ResetControl();
         }
 
-        if (mouseDown && throwCtrl.ThrowActive && cState == ControlState.Throw)
+        if (defaultClick && throwCtrl.ThrowActive && cState == ControlState.Throw)
         {
             throwCtrl.SetThrowActive(false, true, this);
             if (cState != ControlState.ThrowReload)
                 ResetControl();
         } 
-        else if (mouseDown && cState == ControlState.ItemUse)
+        else if (mouseDown && cState is ControlState.ItemUse or ControlState.EmptyHands)
         {
-            var ho = GetHoldObject();
-            ho.TryActivateInHand(this);
+            if (input.PrimaryKind == ActionKind.Interact)
+            {
+                inputController.TryInteract(this);
+            }
+            else if (cState == ControlState.ItemUse)
+            {
+                var ho = GetHoldObject();
+                if (ho)
+                    ho.TryActivateInHand(this);
+            }
         }
 
 
@@ -337,17 +347,15 @@ public class Character3 : ChLegsArms, IHasInventory
         }
     }
 
-    // Pokud drzime IHandAimer (DirtBuilder) ve stavu ItemUse, necha ho zvolit marker a vrati ho,
-    // jinak null. Aktivaci/deaktivaci markeru ridi InputController ze sveho GameUpdate.
-    public Transform UpdateHandAim()
+    // Stavy, ve kterych klik provadi akci. Pickup klik zaroven ukonci. Ostatni stavy maji klik pro sebe.
+    internal bool AcceptsAction => !IsSleeping && cState is ControlState.EmptyHands or ControlState.ItemUse or ControlState.Pickup;
+
+    // Drzena vec (IHandAimer) nastavi kurzor nebo popis a pripadne si zabere klik.
+    internal void UpdateHandAim(PlayerAction action)
     {
-        if (cState == ControlState.ItemUse)
-        {
-            var ho = GetHoldObject();
-            if (ho != null && ho.KsidGet.IsChildOf(Ksid.AimsInHand) && ho.TryGetComponent(out IHandAimer aimer))
-                return aimer.UpdateAim(this);
-        }
-        return null;
+        var ho = GetHoldObject();
+        if (ho != null && ho.KsidGet.IsChildOf(Ksid.AimsInHand) && ho.TryGetComponent(out IHandAimer aimer))
+            aimer.UpdateAim(this, action);
     }
 
     private ControlState ResetControl()

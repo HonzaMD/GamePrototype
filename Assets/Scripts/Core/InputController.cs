@@ -9,6 +9,7 @@ using UnityEngine.TextCore.Text;
 using UnityTemplateProjects;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using Assets.Scripts.Bases;
 using Assets.Scripts.Utils;
 using Assets.Scripts.Core.Inventory;
 
@@ -34,6 +35,9 @@ namespace Assets.Scripts.Core
         public bool PrimaryPressed;             // leve tlacitko mysi, mimo GUI
         public bool PrimaryReleased;
         public bool PrimaryPressedWithPickup;   // stav E v okamziku kliknuti
+        public ActionKind PrimaryKind;          // komu klik patri, plati jen s PrimaryPressed
+        public Label PrimaryTarget;             // cil Interact; mohl mezitim zaniknout
+        public Ray PrimaryRay;                  // mysi paprsek v okamziku kliknuti
         public bool JumpPressed;
         public float JumpPressTime;             // plati jen s JumpPressed
         public int InventorySlot;               // klavesy 0-9, 0 = zadny
@@ -51,6 +55,8 @@ namespace Assets.Scripts.Core
             ThrowPressed = false;
             ThrowReleased = false;
             PrimaryPressed = false;
+            PrimaryKind = ActionKind.Default;
+            PrimaryTarget = null;
             PrimaryReleased = false;
             JumpPressed = false;
             InventorySlot = 0;
@@ -69,10 +75,16 @@ namespace Assets.Scripts.Core
         public ThrowController ThrowController;
 
         // Markery zarovnane na bunky, kterymi mire drzeny IHandAimer (DirtBuilder).
-        // Scenove objekty, defaultne neaktivni. UpdateAim si jeden vybere, SetActiveMarker ho rozsviti.
+        // Scenove objekty, defaultne neaktivni. Vybira se pres PlayerAction.SetMarker, rozsviti ho PresentAction.
         public Transform CellMarkerGreen;
         public Transform CellMarkerRed;
         private Transform activeMarker;
+
+        private readonly PlayerAction action = new();       // co udela pristi klik, plati jeden snimek
+        private readonly PlayerAction recheck = new();      // pro opakovany test ve FixedUpdate, nekresli se
+        private readonly List<Label> picked = new();
+
+        public MousePicker MousePicker { get; } = new();
 
         private int characterPos;
         private readonly List<Character3> characters = new();
@@ -197,6 +209,8 @@ namespace Assets.Scripts.Core
                 bool sleepToggle = pending.SleepTogglePressed;
                 pending = default;
                 pending.SleepTogglePressed = sleepToggle;
+                action.Clear();
+                PresentAction();
                 return;
             }
 
@@ -212,8 +226,7 @@ namespace Assets.Scripts.Core
 
             SampleInput();
 
-            // Prezentace pro hrace. Bez aktivni postavy se marker DirtBuilderu zhasne.
-            SetActiveMarker(Character ? Character.UpdateHandAim() : null);
+            PresentAction();
             if (Character)
                 Character.UpdateThrowMarkers();
 
@@ -241,10 +254,21 @@ namespace Assets.Scripts.Core
             pending.MoveModeTogglePressed |= Input.GetKeyDown(KeyCode.G);   // TEST MoveMode (smazat)
             pending.HoldAdjustShift += new Vector2(Input.GetAxis("Mouse Y"), -Input.GetAxis("Mouse X"));
 
-            if (Input.GetMouseButtonDown(0) && !guiInFocus)
+            bool primaryDown = Input.GetMouseButtonDown(0);
+            bool primaryHeld = Input.GetMouseButton(0);
+
+            // E + klik je vzdy sbirani, proto se s drzenym E nic nenabizi.
+            action.Clear();
+            if (!guiInFocus && !pickupHeld && (primaryDown || !primaryHeld))
+                EvaluateAction();
+
+            if (primaryDown && !guiInFocus)
             {
                 pending.PrimaryPressed = true;
                 pending.PrimaryPressedWithPickup = pickupHeld;
+                pending.PrimaryKind = action.Kind;
+                pending.PrimaryTarget = action.Target;
+                pending.PrimaryRay = GetMouseRay();
             }
 
             if (Input.GetButtonDown("Jump"))
@@ -269,6 +293,65 @@ namespace Assets.Scripts.Core
                     pending.InventorySlot = slot;
                 }
             }
+        }
+
+        // Komu patri pristi klik: nejdriv drzena vec, pak objekt pod mysi. Kdyz si ho nikdo nezabere,
+        // zustane Default a rozhodne postava (pouziti drzene veci, sbirani).
+        private void EvaluateAction()
+        {
+            if (!Character || !Character.AcceptsAction || Game.Instance.IsUserPaused)
+                return;
+
+            Character.UpdateHandAim(action);
+            if (action.Kind != ActionKind.Default)
+                return;
+
+            MousePicker.Find(GetMouseRay(), Character, Ksid.Interactive, picked);
+            foreach (var label in picked)
+            {
+                if (label.TryGetComponent(out IInteractive interactive) && interactive.CanInteract(Character, action))
+                {
+                    action.SetInteractTarget(label);
+                    break;
+                }
+            }
+            picked.Clear();
+        }
+
+        // Klik zabrany pro Interact, vola postava ve fixed kroku. Od kliku se svet mohl zmenit: cil musi byt
+        // porad pod paprskem kliku a souhlasit. Jinak se neprovede nic, ani jina akce.
+        internal void TryInteract(Character3 character)
+        {
+            var target = frame.PrimaryTarget;
+            if (!target)
+                return;
+
+            MousePicker.Find(frame.PrimaryRay, character, Ksid.Interactive, picked);
+            bool found = picked.Contains(target);
+            picked.Clear();
+
+            recheck.Clear();
+            if (found && target.TryGetComponent(out IInteractive interactive) && interactive.CanInteract(character, recheck))
+                interactive.Interact(character);
+            recheck.Clear();
+        }
+
+        // Jedine misto, ktere PlayerAction kresli: marker, obrys a popis u mysi.
+        private void PresentAction()
+        {
+            SetActiveMarker(action.Marker);
+            if (activeMarker)
+                activeMarker.position = action.MarkerPosition;
+
+            if (action.Outlined.Count > 0)
+            {
+                var highlights = Game.Instance.Highlights;
+                highlights.OutlineColor = action.OutlineColor;
+                foreach (var label in action.Outlined)
+                    highlights.Submit(label);
+            }
+
+            Game.Instance.Hud.ShowCursorText(action.Text);
         }
 
         // Klik v InventoryVisualizer - kdykoli behem framu. Provede ho postava ve fixed kroku.

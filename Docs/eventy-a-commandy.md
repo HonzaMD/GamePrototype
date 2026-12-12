@@ -175,12 +175,51 @@ Viz: `Assets/Scripts/Bases/IActiveObject.cs`
 
 ## Interakční Eventy
 
-**Implementuje obě:** Kdokoliv přes interface — typicky sibling `MonoBehaviour` komponenta.
+**Implementuje:** Kdokoliv přes interface — typicky sibling `MonoBehaviour` komponenta. Vše kromě `IPhysicsEvents` je v `Assets/Scripts/Bases/ActivationInterfaces.cs`.
 
-### `ICanActivate.Activate()` — aktivace předmětu
+### Co udělá klik (`PlayerAction`)
+
+`InputController.EvaluateAction` každý `Update` znovu zjistí, komu patří příští klik levým tlačítkem. Vše platí jeden snímek, nic se neuklízí.
+
+1. `IHandAimer` držené věci (`Ksid.AimsInHand`).
+2. `IInteractive` objekty pod myší (`Ksid.Interactive`, pořadí z `MousePicker`), první `true` vyhrává.
+3. Nikdo → `ActionKind.Default`: použití držené věci (`IHoldActivate`), s prázdnou rukou sbírání.
+
+Testovací metoda dostane `PlayerAction` a nastaví v ní **buď** marker (`SetMarker`, libovolný scénový `Transform`), **nebo** obrys (`SetOutline` + `AddOutlined`, libovolná barva), **nebo** jen text (`SetText`). `ActionKind` jiný než `Default` klik zabere a nižší priorita se už netestuje. S `Default` je nastavení jen informace a další zdroj ho může přepsat.
+
+- Nabízí se jen ve stavech `EmptyHands`, `ItemUse` a `Pickup` (klik ho zároveň ukončí). Ne s drženým E, s tlačítkem myši dole, nad GUI, ve spánku, v pauze a ve FastMode.
+- Klik nese `ActionKind`, cíl a paprsek v `PlayerInput`. Provádí se ve `FixedUpdate`, kde se **všechny podmínky testují znovu**; když neplatí, neprovede se nic, ani jiná akce.
+- Texty jsou konstanty v `ActionTexts`, barvy v `OutlineColors`. Barva obrysu je společná pro celý snímek.
+
+### `IInteractive` — objekt ve světě
 
 ```csharp
-public interface ICanActivate
+interface IInteractive
+{
+    bool CanInteract(Character3 character, PlayerAction action);
+    void Interact(Character3 character);
+}
+```
+
+`CanInteract` řeší dosah i další podmínky. Při `true` nastaví kurzor s `ActionKind.Interact`, při `false` na `action` nesahá. Volá se i ve `FixedUpdate` těsně před `Interact`, proto smí zapisovat jen do předané `action`. Objekt musí mít `Ksid.Interactive`. Viz `DoorSegment.cs`.
+
+### `IHandAimer` — kurzor držené věci
+
+```csharp
+interface IHandAimer
+{
+    void UpdateAim(Character3 character, PlayerAction action);
+}
+```
+
+`DirtBuilder` nastaví marker s `HandActivate`. Ovoce (`Consumable`) přidá jen text „Sníst“ s `Default`.
+
+---
+
+### `IThrowActivate.Activate()` — aktivace předmětu hodem
+
+```csharp
+interface IThrowActivate
 {
     void Activate();
 }
@@ -188,14 +227,14 @@ public interface ICanActivate
 
 Voláno při aktivaci předmětu (např. při hodu nebo výstřelu z kanónu). Předmět musí mít `Ksid.ActivatesByThrow`. Volej přes extension metodu `label.TryActivateByThrow()`, která zkontroluje Ksid a zavolá `Activate()`.
 
-Pokud objekt má více `ICanActivate` komponent (např. bomba s jedem), přiřaď mu `Ksid.MultiActivatesByThrow` — metoda pak použije `GetComponents` a aktivuje všechny.
+Pokud objekt má více `IThrowActivate` komponent (např. bomba s jedem), přiřaď mu `Ksid.MultiActivatesByThrow` — metoda pak použije `GetComponents` a aktivuje všechny.
 
 ```csharp
 // Volání (ThrowController, Cannon, ...):
 body.TryActivateByThrow();
 ```
 
-Viz: `Assets/Scripts/Bases/StaticBehaviour.cs`, `Assets/Scripts/Bases/ICanActivate.cs`
+Viz: `Assets/Scripts/Bases/StaticBehaviour.cs`, `Assets/Scripts/Bases/ActivationInterfaces.cs`
 
 ---
 
@@ -224,7 +263,7 @@ public void Activate(Character3 character)
 }
 ```
 
-Viz: `Assets/Scripts/Bases/StaticBehaviour.cs`, `Assets/Scripts/Bases/ICanActivate.cs`
+Viz: `Assets/Scripts/Bases/StaticBehaviour.cs`, `Assets/Scripts/Bases/ActivationInterfaces.cs`
 
 ---
 

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Assets.Scripts.Stuff
 {
     [RequireComponent(typeof(PlaceableSibling))]
-    public class Knife : MonoBehaviour, IHoldActivate, ICanActivate, ISimpleTimerConsumer, IHasCleanup, IKnife
+    public class Knife : MonoBehaviour, IHoldActivate, IThrowActivate, ISimpleTimerConsumer, IHasCleanup, IKnife
     {
         private const float ThrowActiveDuration = 3f;
         private static int defaultLayer = -1;
@@ -45,7 +45,7 @@ namespace Assets.Scripts.Stuff
             SetActive(0.55f);
         }
 
-        void ICanActivate.Activate()
+        void IThrowActivate.Activate()
         {
             SetActive(ThrowActiveDuration);
         }

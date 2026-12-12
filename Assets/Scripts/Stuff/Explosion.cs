@@ -57,9 +57,9 @@ namespace Assets.Scripts.Stuff
                 var hitPoint = p.GetClosestPoint(transform.position);
                 var direction = hitPoint - transform.position;
                 var distanceSq = direction.sqrMagnitude;
-                const float forceIntensity = 10;
-                const float explMassConst = 10;
-                const float explMassLin = 20;
+                const float forceIntensity = 18;
+                const float explMassConst = 20;
+                const float explMassLin = 30;
                 if (distanceSq < sizeSq)
                 {
                     p.ApplyVelocity(new Vector3((sizeSq - direction.x * direction.x) * Mathf.Sign(direction.x) * forceIntensity, (sizeSq - direction.y * direction.y) * Mathf.Sign(direction.y) * forceIntensity, 0),

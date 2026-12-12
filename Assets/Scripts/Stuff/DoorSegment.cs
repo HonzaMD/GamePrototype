@@ -1,4 +1,5 @@
 using Assets.Scripts.Bases;
+using Assets.Scripts.Core;
 using Assets.Scripts.Map;
 using Assets.Scripts.Utils;
 using System.Collections.Generic;
@@ -11,10 +12,11 @@ namespace Assets.Scripts.Stuff
     /// kazdy segment drzi svuj stav pohybu a vsechny se hybou synchronne. Posouvaji se po Z ven z mapy
     /// (rovina 0 do zaporu, rovina 0.5 na 1), jen kdyz jsou vsechny segmenty ve StaticPhysics.
     /// </summary>
-    public class DoorSegment : PlaceableSibling, ICanActivate, IActiveObject, IHasRbJointCleanup
+    public class DoorSegment : PlaceableSibling, IInteractive, IActiveObject, IHasRbJointCleanup
     {
         private const float OpenDistance = 0.5f;
-        private const float OpenDuration = 1f;
+        private const float OpenDuration = 0.4f;
+        private const float InteractReach = 1.5f;   // od stredu ArmSphere k segmentu pod mysi, v XY
 
         private DoorSegment prev;
         private DoorSegment next;
@@ -61,20 +63,41 @@ namespace Assets.Scripts.Stuff
                 CellBlocking = CellUtils.Combine(SubCellFlags.Free, CellBlocking, 0);
         }
 
-        public void Activate()
+        private DoorSegment First
         {
-            var first = this;
-            while (first.prev != null)
-                first = first.prev;
+            get
+            {
+                var first = this;
+                while (first.prev != null)
+                    first = first.prev;
+                return first;
+            }
+        }
 
+        bool IInteractive.CanInteract(Character3 character, PlayerAction action)
+        {
+            var center = character.ArmSphere.transform.position;
+            if ((GetClosestPoint(center).XY() - center.XY()).sqrMagnitude > InteractReach * InteractReach)
+                return false;
+
+            var first = First;
             for (var s = first; s != null; s = s.next)
             {
                 if (s.SpNodeIndex == 0)
-                    return;
+                    return false;
             }
 
-            bool open = !opening;
+            action.SetOutline(ActionKind.Interact, OutlineColors.Interact, opening ? ActionTexts.Close : ActionTexts.Open);
             for (var s = first; s != null; s = s.next)
+                action.AddOutlined(s);
+            return true;
+        }
+
+        // Ze vsechny segmenty jsou v SP, overil CanInteract.
+        void IInteractive.Interact(Character3 character)
+        {
+            bool open = !opening;
+            for (var s = First; s != null; s = s.next)
                 s.SetTarget(open);
         }
 

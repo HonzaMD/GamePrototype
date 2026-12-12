@@ -108,6 +108,9 @@ namespace Assets.Scripts.Core
                 (Ksid.DirtBuilder, Ksid.ActivatesInHand),
                 (Ksid.Fruit, Ksid.ActivatesInHand),
                 (Ksid.DirtBuilder, Ksid.AimsInHand),
+                (Ksid.Fruit, Ksid.AimsInHand),
+
+                (Ksid.Door, Ksid.Interactive),
 
                 (Ksid.Character, Ksid.DamagedByImpact),
                 (Ksid.Monster, Ksid.DamagedByImpact),

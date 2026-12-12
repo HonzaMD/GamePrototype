@@ -75,6 +75,7 @@ namespace Assets.Scripts.Core
         Shit,
         GoldenGravel,
         Door,
+        Interactive,
     }
 
     public static class KsidX

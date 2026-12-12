@@ -30,22 +30,18 @@ namespace Assets.Scripts.Stuff
             placeable = GetComponent<PlaceableSibling>();
         }
 
-        public Transform UpdateAim(Character3 character)
+        // Marker (i cerveny) si zabere klik. Mimo dosah nebo bez materialu zustava klik volny.
+        public void UpdateAim(Character3 character, PlayerAction action)
         {
             var toKill = ListPool<Placeable>.Rent();
             var state = Evaluate(character, toKill, out var map, out var cell);
             toKill.Return();
 
             var ic = Game.Instance.InputController;
-            Transform marker = state switch
-            {
-                AimState.Free => ic.CellMarkerGreen,
-                AimState.Blocked => ic.CellMarkerRed,
-                _ => null,
-            };
-            if (marker != null)
-                marker.position = map.CellToWorld(cell);
-            return marker;
+            if (state == AimState.Free)
+                action.SetMarker(ActionKind.HandActivate, ic.CellMarkerGreen, map.CellToWorld(cell));
+            else if (state == AimState.Blocked)
+                action.SetMarker(ActionKind.HandActivate, ic.CellMarkerRed, map.CellToWorld(cell));
         }
 
         public void Activate(Character3 character)

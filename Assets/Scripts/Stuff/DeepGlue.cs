@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Assets.Scripts.Stuff
 {
     [RequireComponent(typeof(PlaceableSibling))]
-    public class DeepGlue : MonoBehaviour, IHasCleanup, ICanActivate, IPhysicsEvents
+    public class DeepGlue : MonoBehaviour, IHasCleanup, IThrowActivate, IPhysicsEvents
     {
         private const float SearchRadius = 1.5f;
         private const float TouchMargin = 0.05f;

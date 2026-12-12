@@ -16,6 +16,8 @@ namespace Assets.Scripts.Core.Inventory
 
         private UiLabel fpsLabel;
         private UiLabel debugModeLabel;
+        private UiLabel cursorLabel;
+        private string shownCursorText;
         private DebugMode shownDebugMode;
         private VisualElement console;
         private VisualElement inventory;
@@ -54,6 +56,9 @@ namespace Assets.Scripts.Core.Inventory
             debugModeLabel = doc.rootVisualElement.Q<UiLabel>("DebugModeLabel");
             shownDebugMode = DebugMode.None;
             debugModeLabel.style.display = DisplayStyle.None;
+            cursorLabel = doc.rootVisualElement.Q<UiLabel>("CursorLabel");
+            cursorLabel.style.display = DisplayStyle.None;
+            shownCursorText = null;
             console = doc.rootVisualElement.Q<VisualElement>("Console");
             inventory = doc.rootVisualElement.Q<VisualElement>("Inventory");
             quickSlots = doc.rootVisualElement.Q<VisualElement>("QuickSlots");
@@ -190,6 +195,25 @@ namespace Assets.Scripts.Core.Inventory
             actionButtons.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible)
                 actionButtonsHovered = false;   // skryty panel nemusi poslat MouseLeave
+        }
+
+        /// <summary>Popis akce vedle mysi, null = zadny. Vola InputController kazdy snimek.</summary>
+        internal void ShowCursorText(string text)
+        {
+            if (text != shownCursorText)
+            {
+                shownCursorText = text;
+                cursorLabel.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
+                if (text != null)
+                    cursorLabel.text = text;
+            }
+            if (text == null)
+                return;
+
+            Vector2 mouse = Input.mousePosition;
+            mouse.y = Screen.height - mouse.y;
+            var pos = cursorLabel.parent.WorldToLocal(RuntimePanelUtils.ScreenToPanel(cursorLabel.panel, mouse));
+            cursorLabel.style.translate = new Translate(pos.x, pos.y);     // odsazeni od kurzoru je v USS (.CursorText)
         }
 
         internal void SetupInventory(Inventory inventory)

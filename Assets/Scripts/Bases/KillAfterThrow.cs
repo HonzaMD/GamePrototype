@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Assets.Scripts.Bases
 {
     [RequireComponent(typeof(PlaceableSibling))]
-    public class KillAfterThrow : MonoBehaviour, ICanActivate, ISimpleTimerConsumer, IHasCleanup
+    public class KillAfterThrow : MonoBehaviour, IThrowActivate, ISimpleTimerConsumer, IHasCleanup
     {
         private Placeable placeable;
         public int ActiveTag { get; set; }

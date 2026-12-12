@@ -62,10 +62,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Bases\CollisionForceToSp.cs" />
-    <Compile Include="Assets\Scripts\Core\Highlight\MouseHighlightSelector.cs" />
     <Compile Include="Assets\Scripts\Core\TimeOfDay.cs" />
-    <Compile Include="Assets\Scripts\Stuff\ChLegsArms.cs" />
     <Compile Include="Assets\Scripts\Stuff\DoorSegment.cs" />
+    <Compile Include="Assets\Scripts\Stuff\ChLegsArms.cs" />
     <Compile Include="Assets\Scripts\Stuff\Knife.cs" />
     <Compile Include="Assets\Scripts\Core\Ksids.cs" />
     <Compile Include="Assets\Scripts\Map\Levels\LevelDirtTest.cs" />
@@ -76,6 +75,7 @@
     <Compile Include="Assets\Scripts\Ai\AiDebug.cs" />
     <Compile Include="Assets\Scripts\Stuff\JoinerGlue.cs" />
     <Compile Include="Assets\Scripts\Utils\NumberToString.cs" />
+    <Compile Include="Assets\Scripts\Bases\ActivationInterfaces.cs" />
     <Compile Include="Assets\Scripts\Stuff\Chest.cs" />
     <Compile Include="Assets\Scripts\Map\CellStateCahnges.cs" />
     <Compile Include="Assets\Scripts\Stuff\RopeSegment.cs" />
@@ -143,8 +143,8 @@
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.Throw.cs" />
     <Compile Include="Assets\Scripts\Bases\KillAfterThrow.cs" />
     <Compile Include="Assets\Scripts\Map\MapSecondary.cs" />
+    <Compile Include="Assets\Scripts\Core\MousePicker.cs" />
     <Compile Include="Assets\Scripts\Stuff\PlankSegment.cs" />
-    <Compile Include="Assets\Scripts\Bases\ICanActivate.cs" />
     <Compile Include="Assets\Scripts\Core\Highlight\HighlightManager.cs" />
     <Compile Include="Assets\Scripts\Utils\BinaryHeap.cs" />
     <Compile Include="Assets\Scripts\Ai\JumperStyle.cs" />
@@ -180,6 +180,7 @@
     <Compile Include="Assets\Scripts\EditorExtensions\ComponentTypeConverter.cs" />
     <Compile Include="Assets\Scripts\Stuff\ThrowAndConvert.cs" />
     <Compile Include="Assets\Scripts\Map\Levels\WallFollower.cs" />
+    <Compile Include="Assets\Scripts\Core\PlayerAction.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\Hud.cs" />
     <Compile Include="Assets\Scripts\Map\RegionMap.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\AddColorWorker.cs" />

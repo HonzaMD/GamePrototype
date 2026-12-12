@@ -317,13 +317,13 @@ namespace Assets.Scripts.Bases
             {
                 if (obj.KsidGet.IsChildOf(Ksid.MultiActivatesByThrow))
                 {
-                    var components = ListPool<ICanActivate>.Rent();
+                    var components = ListPool<IThrowActivate>.Rent();
                     obj.GetComponents(components);
                     foreach (var c in components)
                         c.Activate();
                     components.Return();
                 }
-                else if (obj.TryGetComponent(out ICanActivate ao))
+                else if (obj.TryGetComponent(out IThrowActivate ao))
                 {
                     ao.Activate();
                 }

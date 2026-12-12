@@ -31,9 +31,9 @@ MonoBehaviour:
   Mass: 8
   Density: 1000
   DensityMode: 0
-  SpStretchLimit: 500
-  SpCompressLimit: 500
-  SpMomentLimit: 300
+  SpStretchLimit: 1500
+  SpCompressLimit: 1500
+  SpMomentLimit: 1500
   RecievesOnCollisionEnter: 0
   RecievesOnCollisionStay: 0
   HasMultiplePhysicsEvents: 0
