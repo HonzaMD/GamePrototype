@@ -29,7 +29,7 @@ namespace Assets.Scripts.Map
         private void InitPlaceableCache(PrefabsStore prefabsStore, List<Placeable> toConnect)
         {
             hotBlock = new ConnectSpPlacer(prefabsStore.HotBlock, toConnect);
-            treeTrunk = new SecondPhasePlacer(prefabsStore.TreeTrunk);
+            treeTrunk = new TreePlacer(prefabsStore.TreeTrunk);
             basicDirt = new ConnectSpPlacer(prefabsStore.BasicDirt, toConnect);
             dirtElSrc = new ConnectSpPlacer(prefabsStore.DirtElSrc, toConnect);
             doorCells.Clear();
@@ -312,22 +312,24 @@ namespace Assets.Scripts.Map
             Placeable ILevelPlaceabe.Prototype => throw new NotSupportedException();
         }
 
-        private class SecondPhasePlacer : ILevelPlaceabe
+        private class TreePlacer : ILevelPlaceabe
         {
-            private readonly ILevelPlaceabe placeabe;
+            private readonly TreeTrunk prototype;
 
-            public SecondPhasePlacer(ILevelPlaceabe placeabe)
+            public TreePlacer(TreeTrunk prototype)
             {
-                this.placeabe = placeabe;
+                this.prototype = prototype;
             }
 
             public bool SecondPhase => true;
 
             public void Instantiate(Map map, Transform parent, Vector3 pos)
             {
-                placeabe.Instantiate(map, parent, pos);
+                var trunk = GameObject.Instantiate(prototype, parent);
+                trunk.LevelPlaceAfterInstanciate(map, pos);
+                trunk.Plant(map);
             }
-            Placeable ILevelPlaceabe.Prototype => placeabe.Prototype;
+            Placeable ILevelPlaceabe.Prototype => prototype;
         }
 
         private class ConnectSpPlacer : ILevelPlaceabe

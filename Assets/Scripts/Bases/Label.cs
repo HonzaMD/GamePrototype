@@ -134,7 +134,7 @@ public abstract class Label : MonoBehaviour
         var toSand = new Vector2(toCenterX, -0.25f);
         if (Vector2.Dot(toSand, velocity.XY()) < -0.1f)
         {
-            sandCombiner.CollapseNow();
+            sandCombiner.CollapseNow(this);
             Rigidbody.AddForce(velocity, sourceMass, flags);
         }
         else

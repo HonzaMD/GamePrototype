@@ -116,6 +116,19 @@ namespace Assets.Scripts.Core.Inventory
             }
         }
 
+        // Sebrani veci ze sveta. False, kdyz ulozit nejde - vec zustane ve svete.
+        public bool TryPickUp(Label obj)
+        {
+            if (!obj.IsAlive)
+                return false;   // ruka pousti vec, ktera prave umira
+            if (obj.KsidGet.IsChildOf(Ksid.SpecialInvPickup))
+                return SpecialInventoryPickup.TryStore(obj, this);
+            if (!obj.CanBeInInventory(this))
+                return false;
+            Store(obj);
+            return true;
+        }
+
         public void Store(Label obj)
         {
             if (obj.KsidGet.IsChildOf(Ksid.InventoryAsObj))
@@ -571,6 +584,7 @@ namespace Assets.Scripts.Core.Inventory
         }
 
         internal bool HasObj(int slot) => GetSlot(slot).Count > 0;
+        internal bool IsActive(int slot) => activeObj != null && activeSlot == slot;
 
         internal void ShowInHud(InventoryVisualizer inventoryVisualizer, int row)
         {

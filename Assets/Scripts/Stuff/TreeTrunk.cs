@@ -85,36 +85,46 @@ namespace Assets.Scripts.Stuff
 
             if (Parent == null)
             {
-                // Jsme ridici uzel
+                // Volna vetev, neroste. Strom z ni udela az Plant.
                 SegmentCount = 1;
-
-                // Zjistime zda jsme v hline
-                ref var cell = ref map.GetCell(Pivot);
-                var dirt = FindDirt(ref cell);
-                if (dirt != null)
-                {
-                    IsUnderground = true;
-                    DisableCollider();
-                    var rbj = CreateRbJoint(dirt);
-                    rbj.SetupSp();
-                    rbj.EnableRbjCleanup(this);
-                } 
-                else
-                {
-                    var segments = ListPool<Placeable>.Rent();
-                    segments.Add(this);
-                    Physics.SyncTransforms();
-                    var connector = new SpConnectionFinder(segments, map);
-                    connector.TryConnect();
-                    segments.Return();
-                }
-
-                UndergroundBalance = IsUnderground ? TreeSettings.UndergroundBalanceWeight : 1f;
-
-                StartGrowth();
+                UndergroundBalance = 1f;
+                AttachRigidBody(true, false);
             }
 
             base.AfterMapPlaced(map, goesFromInventory);
+        }
+
+        /// <summary>
+        /// Zasadi volnou vetev tam, kde je: napoji ji na hlinu nebo okolni statiku a spusti rust.
+        /// </summary>
+        public void Plant(Map.Map map)
+        {
+            DetachRigidBody(true, false);
+
+            // Zjistime zda jsme v hline
+            ref var cell = ref map.GetCell(Pivot);
+            var dirt = FindDirt(ref cell);
+            if (dirt != null)
+            {
+                IsUnderground = true;
+                DisableCollider();
+                var rbj = CreateRbJoint(dirt);
+                rbj.SetupSp();
+                rbj.EnableRbjCleanup(this);
+            }
+            else
+            {
+                var segments = ListPool<Placeable>.Rent();
+                segments.Add(this);
+                Physics.SyncTransforms();
+                var connector = new SpConnectionFinder(segments, map);
+                connector.TryConnect();
+                segments.Return();
+            }
+
+            UndergroundBalance = IsUnderground ? TreeSettings.UndergroundBalanceWeight : 1f;
+
+            StartGrowth();
         }
 
         public override void Cleanup(bool goesToInventory)

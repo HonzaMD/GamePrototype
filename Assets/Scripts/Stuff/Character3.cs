@@ -30,13 +30,14 @@ public class Character3 : ChLegsArms, IHasInventory
     private InputController inputController;
     private ControlState cState;
     private bool firstPress;
+    private Ksid pickupKsid;        // co se smi sbirat v Pickup, urci ho vec pod mysi pri stisku E
     private HoldAnimator holdAnimator;
 
     private enum ControlState
     { 
         EmptyHands, // default s prazdnyma rukama
         PickupPrepare, // Behem drzeni E, pokud neprerusis mysi
-        Pickup, // po nepreruzenem PickapPrepare (po pusteni E), Druhy pickupPrepare Pickup vypne. Mys pickup vypne. Pickup konci po 2s neaktivite (nic jsi nesebral)
+        Pickup, // po nepreruzenem PickapPrepare (po pusteni E), Dalsi stisk E zacne nove sbirani. Mys pickup vypne. Pickup konci po 2s neaktivite (nic jsi nesebral)
         TryHold, // aktivovani mysi ze satvu EmptyHands,PickupPrepare a ItemUse, u ItemUse jen pri drzeni E. Deaktivuje se zvednutim mysi. Pohybem mysi muze prejit do ItemAdjust
         ItemAdjust, // aktivuje se pohybem zmacknute mysi ze stavu TryHold (ten vznikne ze stavu PickupPrepare). Deaktivuje se zvednutim mysi.
         Throw, // Aktivace pokud neco drzis stiskem R. Nebo z Throwreload, kdyz drzis novou vec. Deaktivace pustenim druheho stisku R
@@ -177,13 +178,15 @@ public class Character3 : ChLegsArms, IHasInventory
 
         if (input.PickupPressed && cState != ControlState.ItemAnimation)
         {
-            if (ResetControl() != ControlState.Pickup)
-                firstPress = true;
+            ResetControl();     // i bezici Pickup - po pusteni E zacne novy
+            pickupKsid = FindPickupKsidAtPointer();
+            firstPress = true;
             cState = ControlState.PickupPrepare;
         }
         if (input.PickupReleased && cState == ControlState.PickupPrepare)
         {
-            if (firstPress)
+            // Bez veci pod mysi pri stisku E neni co sbirat
+            if (firstPress && pickupKsid != Ksid.Unknown)
             {
                 desiredPickUp = true;
                 cState = ControlState.Pickup;
@@ -375,7 +378,7 @@ public class Character3 : ChLegsArms, IHasInventory
             aimer.UpdateAim(this, action);
     }
 
-    private ControlState ResetControl()
+    private void ResetControl()
     {
         if (inputController != null)
         {
@@ -391,10 +394,9 @@ public class Character3 : ChLegsArms, IHasInventory
         controlTimeout = 0;
         desiredPickUp = false;
         pickupToHold = false;
+        pickupKsid = Ksid.Unknown;
         firstPress = false;
-        var oldState = cState;
         cState = ArmHolds ? ControlState.ItemUse : ControlState.EmptyHands;
-        return oldState;
     }
 
     private bool JumpBufferExpired => lastJumpTime + JumpBufferTime < Time.time;
@@ -420,19 +422,26 @@ public class Character3 : ChLegsArms, IHasInventory
         }
     }
 
+    // Vytahne vec ze slotu do ruky. Uz vytazenou schova zpatky.
     private void InventoryAccess(int quickSlot)
     {
+        bool putAway = inventory.IsActive(quickSlot);
         desiredHold = false;
         if (ArmHolds)
             ResetHold();
         if (IsInventoryActive)
             InventoryReturn();
+        if (putAway)
+            return;
         Vector3 pos = holdTarget != Vector2.zero
             ? ArmSphere.transform.position + holdTarget.AddZ(0)
             : ArmSphere.transform.position + new Vector3(Settings.HoldPosition.x * lastXOrientation, Settings.HoldPosition.y, 0);
         var obj = inventory.ActivateObj(quickSlot, placeable.LevelGroup, pos, map);
         if (obj != null)
         {
+            // Nova vec v ruce konci sbirani, jinak by se pod ukazatelem hned sebrala zpatky.
+            if (cState is ControlState.PickupPrepare or ControlState.Pickup)
+                ResetControl();
             desiredHold = true;
         }
     }
@@ -502,14 +511,15 @@ public class Character3 : ChLegsArms, IHasInventory
             Game.Instance.Hud.Announcer.Announce(text, style);
     }
 
-    protected override bool IsPickupAllowed(Label p) => p.KsidGet.IsChildOf(Ksid.InventoryItem);
+    protected override bool IsPickupAllowed(Label p) => p.KsidGet.IsChildOf(Ksid.InventoryItem)
+        && (cState != ControlState.Pickup || p.KsidGet == pickupKsid);
 
     protected override void InventoryPickup(Label label)
     {
         if (cState == ControlState.Pickup)
             controlTimeout = 0;
-        if (label.CanBeInInventory(inventory))
-            inventory.Store(label);
+        if (!inventory.TryPickUp(label))
+            Announce(Announcements.CantStore, AnnounceStyle.Warning);
     }
 
     protected override void InventoryPickupAndActivate(Label label)

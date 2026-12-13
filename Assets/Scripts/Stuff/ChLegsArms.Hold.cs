@@ -15,6 +15,7 @@ using UnityEngine.Serialization;
 public abstract partial class ChLegsArms
 {
     private const float HoldReachCoef = 1.4f;   // dosah uchopeni predmetu v nasobcich ArmSphere.radius
+    private const float PointerTolerance = 0.1f;    // [m] jak daleko od ukazatele smi sbirany predmet byt
 
     private static readonly RaycastHit[] holdRayHits = new RaycastHit[16];
 
@@ -190,19 +191,98 @@ public abstract partial class ChLegsArms
         var radius2 = new Vector2(ArmSphere.radius, ArmSphere.radius) * 1.2f;
         map.Get(placeables, center - radius2 * HoldReachCoef, 2 * HoldReachCoef * radius2, PickupQueryKsid);
 
+        // Ciste sebrani umi vzit i to, co uz drzi druha ruka. Volne veci pod ukazatelem maji prednost.
+        var held = tryHold ? null : GetHeldByOtherArm(index);
+        var heldGroup = ListPool<Placeable>.Rent();
+        if (held && held.KsidGet.IsChildOf(Ksid.SpecialInvPickup))
+            RbJointGroup.TryCollect(held.PlaceableC, heldGroup);
+        bool pickUpHeld = false;
+
         foreach (var p in placeables)
         {
+            if (held && (p == held || (p.Ksid == held.KsidGet && heldGroup.Contains(p))))
+            {
+                pickUpHeld |= IsPickupAllowed(p) && IsPointedAt(p);
+                continue;
+            }
             if (IsHeldByOtherArm(p, index))
                 continue;
-            if (TryHoldOne(p, index, center3d, tryPickUp: true, tryHold) == HoldOneResult.Attached)
+            var result = TryHoldOne(p, index, center3d, tryPickUp: true, tryHold);
+            if (result == HoldOneResult.Lost)
+                break;      // zaniknout mohly i dalsi objekty v placeables
+            if (result == HoldOneResult.Attached)
             {
                 Status.Pay(EnergyAction.PickUp);
+                pickUpHeld = false;
                 break;
             }
         }
 
+        heldGroup.Return();
         placeables.Clear();
+
+        if (pickUpHeld)
+            PickUpHeld(held);
     }
+
+    private Label GetHeldByOtherArm(int index)
+    {
+        int other = PairedLimb(index);
+        return limbStatus[other] == Hold ? limbTargets[other] : null;
+    }
+
+    // Drzena vec uz je u tela, sebere se hned. Vytazena z inventare se do nej jen vrati.
+    private void PickUpHeld(Label held)
+    {
+        desiredHold = false;
+        if (InventoryGet() == held)
+        {
+            InventoryReturn();
+        }
+        else
+        {
+            ReleaseHoldOn(held);    // pripojena ruka by ulozeni blokovala
+            InventoryPickup(held);
+        }
+    }
+
+    private bool IsPointedAt(Label p) => PointerDistanceSqr(p) <= PointerTolerance * PointerTolerance;
+
+    private float PointerDistanceSqr(Label p)
+    {
+        Vector3 pointer = GetTargetPointer(p.transform.position.z);
+        return (pointer - p.GetClosestPoint(pointer)).sqrMagnitude;
+    }
+
+    // Ksid sebratelneho predmetu nejbliz ukazateli, Unknown = v toleranci zadny neni. Dosah ruky nevadi.
+    // Je-li jich pod ukazatelem vic, ma prednost moje rovina Z.
+    protected Ksid FindPickupKsidAtPointer()
+    {
+        // Ukazatel je v kazde rovine Z jinde (perspektiva)
+        Vector2 p0 = GetTargetPointer(0);
+        Vector2 p1 = GetTargetPointer(Map.CellSize.z);
+        var margin = new Vector2(PointerTolerance, PointerTolerance);
+        var start = Vector2.Min(p0, p1) - margin;
+        map.Get(placeables, start, Vector2.Max(p0, p1) + margin - start, PickupQueryKsid);
+
+        Placeable best = null;
+        float bestDist = PointerTolerance * PointerTolerance;
+        foreach (var p in placeables)
+        {
+            if (!CanBeGrabbed(p) || !IsPickupAllowed(p))
+                continue;
+            float dist = PointerDistanceSqr(p);
+            if (dist < bestDist || (dist == bestDist && (best == null || p.CellZ == placeable.CellZ)))
+            {
+                best = p;
+                bestDist = dist;
+            }
+        }
+        placeables.Clear();
+        return best ? best.Ksid : Ksid.Unknown;
+    }
+
+    private static bool CanBeGrabbed(Label p) => p.HasActiveRB || p.KsidGet.IsChildOf(Ksid.SandLike);
 
     // Predmet, ktery druha ruka uz drzi nebo sbira, se znovu nechyta - pri sebrani by ho obe ruce
     // ulozily do inventare (druhy Store na umirajici label). Catch nevadi, ten DetachCatchDuplicatingHold pusti.
@@ -217,11 +297,12 @@ public abstract partial class ChLegsArms
         Attached,       // uchopeno
         NotACandidate,  // objekt vubec nepripada v uvahu (mimo dosah, nesplnuje podminky)
         RaycastMissed,  // kandidat byl, ale raycast na nej netrefil (neco stoji v ceste)
+        Lost,           // objekt behem priprav na uchopeni zanikl, ruka zustala volna
     }
 
     private HoldOneResult TryHoldOne(Label p, int index, Vector3 center3d, bool tryPickUp, bool tryHold)
     {
-        if (p.HasActiveRB || p.KsidGet.IsChildOf(Ksid.SandLike))
+        if (CanBeGrabbed(p))
         {
             bool holdsAtHandle = p.KsidGet.IsChildOf(Ksid.HoldsAtHandle);
             Transform holdHandle = null;
@@ -241,9 +322,7 @@ public abstract partial class ChLegsArms
                 pickUpAllowed = IsPickupAllowed(p);
                 if (!tryHold && !pickUpAllowed)
                     return HoldOneResult.NotACandidate;
-                Vector3 pickupPoint = GetTargetPointer(p.transform.position.z);
-                var mClose = p.GetClosestPoint(pickupPoint);
-                if ((pickupPoint - mClose).sqrMagnitude > 0.1f * 0.1f)
+                if (!IsPointedAt(p))
                     return HoldOneResult.NotACandidate;
             }
 
@@ -251,7 +330,7 @@ public abstract partial class ChLegsArms
             {
                 if (RaycastSkipOwnBody(center3d, pos - center3d, radius, out var hitInfo))
                 {
-                    if (holdsAtHandle || (hitInfo.point - pos).sqrMagnitude < 0.001)
+                    if ((holdsAtHandle || (hitInfo.point - pos).sqrMagnitude < 0.001) && FindLimbTarget(ref hitInfo, p, out _))
                     {
                         if (tryHold && desiredHold && ArmHolds)
                         {
@@ -262,11 +341,11 @@ public abstract partial class ChLegsArms
                         if (tryHold && IsInventoryActive && InventoryGet() != p)
                             InventoryReturn();
 
-                        if (TryAttachLimbTo(index, ref hitInfo, p))
-                        {
-                            CompleteHold(index, ref hitInfo, holdHandle, p, tryHold, pickUpAllowed);
-                            return HoldOneResult.Attached;
-                        }
+                        if (!PrepareForHold(p))
+                            return HoldOneResult.Lost;
+
+                        CompleteHold(index, ref hitInfo, holdHandle, p, tryHold, pickUpAllowed);
+                        return HoldOneResult.Attached;
                     }
                 }
                 return HoldOneResult.RaycastMissed;
@@ -293,22 +372,33 @@ public abstract partial class ChLegsArms
         return nearest < float.PositiveInfinity;
     }
 
-    // Vola se az po uspesnem TryAttachLimbTo - vsechny side efekty uchopeni na jednom miste:
-    // predmet dostane RB, vypnou se kolize s nami, pripadne se zaeviduje do inventare a srovna Z.
+    // Predmet dostane aktivni RB. Pritom se muze rozpadnout pisek a objekty zanikat, proto jeste pred pripojenim ruky.
+    // False = zanikl i predmet (nebo uz pri pousteni predchoziho).
+    private static bool PrepareForHold(Label p)
+    {
+        if (!p.IsAlive)
+            return false;
+        if (!p.HasActiveRB)
+            ((Placeable)p).AttachRigidBody(true, false);
+        return p.IsAlive;
+    }
+
+    // Pripoji ruku a udela vsechny side efekty uchopeni: vypne kolize s nami, pripadne predmet zaeviduje
+    // do inventare a srovna Z. Nic z toho uz nesmi predmet zabit - co muze, patri do PrepareForHold.
     private void CompleteHold(int index, ref RaycastHit hitInfo, Transform holdHandle, Label p, bool tryHold, bool pickUpAllowed)
     {
         pickupToHold = false;
-        if (!p.HasActiveRB)
-            ((Placeable)p).AttachRigidBody(true, false);
+        AttachLimbTo(index, p);
         PlaceLimbAtHitZ(index, ref hitInfo, holdHandle, tryHold ? Hold : PickUp);
         ApplyLimbImpactDamage(index);
-        SetCollisionIgnored(limbTargets[index], true);
+        SetCollisionIgnored(p, true);
         limbIgnoresCollision[index] = true;
-        if (tryHold && pickUpAllowed)
+        // SpecialInvPickup se jen drzi, do inventare jde az sebranim (InventoryPickup)
+        if (tryHold && pickUpAllowed && !p.KsidGet.IsChildOf(Ksid.SpecialInvPickup))
             InventoryPickupAndActivate(p);
         if (tryHold)
             SetHoldTarget(index);
-        TryCorrectZPos(limbTargets[index]);
+        TryCorrectZPos(p);
     }
 
     private void TryCorrectZPos(Label label)

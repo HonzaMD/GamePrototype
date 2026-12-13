@@ -71,6 +71,7 @@
     <Compile Include="Assets\Scripts\Core\Ksid.cs" />
     <Compile Include="Assets\Scripts\Bases\IPhysicsEvents.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\InventoryVisualizer.cs" />
+    <Compile Include="Assets\Scripts\Utils\RbJointGroup.cs" />
     <Compile Include="Assets\Scripts\Utils\ActivityTag.cs" />
     <Compile Include="Assets\Scripts\Ai\AiDebug.cs" />
     <Compile Include="Assets\Scripts\Stuff\JoinerGlue.cs" />
@@ -156,6 +157,7 @@
     <Compile Include="Assets\Scripts\Map\LevelPairing.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\EnergyCostDrawer.cs" />
     <Compile Include="Assets\Scripts\Map\CellSims\CellSimJobs.cs" />
+    <Compile Include="Assets\Scripts\Core\Inventory\SpecialInventoryPickup.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\Announcer.cs" />
     <Compile Include="Assets\Scripts\Map\Visibility\Cell.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\KsidTableModel.cs" />

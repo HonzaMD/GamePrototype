@@ -10,6 +10,9 @@ using UnityEngine;
 public class RopeSegment : Placeable
 {
     public const float segmentSize = 0.25f;
+    private const float Spring = 3f;
+    private const float Damper = 2f;
+    private const float BreakForce = 500f;
 
 
     public override void RefreshCoordinates()
@@ -63,25 +66,16 @@ public class RopeSegment : Placeable
 
         for (int i = 0; i < segCount; i++)
         {
-            Placeable seg = Game.Instance.PrefabsStore.RopeSegment.CreateWithotInit(parent);
-            seg.transform.position = start + i * segOffset;
+            Placeable seg = Game.Instance.PrefabsStore.RopeSegment.CreateWithotInit(parent, start + i * segOffset);
             seg.transform.rotation = rotation;
 
             seg.Init(map);
 
-            var joint = seg.GetComponent<HingeJoint>();
             if (prevNode)
             {
-                if (!joint)
-                    joint = CreateJoint(seg.gameObject, false);
-
+                var joint = CreateJoint(seg.gameObject, false);
                 seg.CreateRbJoint(prevNode).SetupRb(joint);
                 joint.connectedBody = prevNode.Rigidbody;
-            }
-            else
-            {
-                if (joint)
-                    Destroy(joint);
             }
 
             prevNode = seg;
@@ -107,18 +101,18 @@ public class RopeSegment : Placeable
         }
     }
 
+    // Joint vznika az s protikusem (prefab zadny nema) - bez connectedBody by dilek visel pripnuty ke svetu.
     private static HingeJoint CreateJoint(GameObject gameObject, bool anchorDown)
     {
-        var j2 = Game.Instance.PrefabsStore.RopeSegment.GetComponent<HingeJoint>();
         var j = gameObject.AddComponent<HingeJoint>();
-        j.axis = j2.axis;
-        j.anchor = anchorDown ? Vector3.down * segmentSize : j2.anchor;
-        j.autoConfigureConnectedAnchor = j2.autoConfigureConnectedAnchor;
-        j.useSpring = j2.useSpring;
-        j.spring = j2.spring;
-        j.breakForce = j2.breakForce;
-        j.breakTorque = j2.breakTorque;
-        j.enablePreprocessing = j2.enablePreprocessing;
+        j.axis = Vector3.forward;
+        j.anchor = anchorDown ? Vector3.down * segmentSize : Vector3.zero;
+        j.autoConfigureConnectedAnchor = true;
+        j.useSpring = true;
+        j.spring = new JointSpring { spring = Spring, damper = Damper };
+        j.breakForce = BreakForce;
+        j.breakTorque = float.PositiveInfinity;
+        j.enablePreprocessing = false;
         return j;
     }
 }

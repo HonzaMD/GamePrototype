@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c7fc85761698dd46932147af66a0383, type: 3}
   m_Name: RopeSegment
   m_EditorClassIdentifier: 
-  Prototype: {fileID: 0}
+  Prototype: {fileID: 7127492873149735316, guid: 01bc336835831fd408af76b2f4d98dc7,
+    type: 3}
   Icon: {fileID: 1271025813, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
   IconOrder: 41
   SimMaterial: 0

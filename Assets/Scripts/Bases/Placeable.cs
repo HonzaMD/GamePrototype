@@ -295,7 +295,7 @@ public class Placeable : Label, ILevelPlaceabe
     {
         if (Ksid.IsChildOf(Ksid.SandLike) && TryGetParentLabel(out var pl) && pl is SandCombiner sandCombiner)
         {
-            sandCombiner.CollapseNow();
+            sandCombiner.CollapseNow(this);
         }
     }
 

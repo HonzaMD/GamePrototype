@@ -51,8 +51,7 @@ namespace Assets.Scripts.Ai
                 inventory = Game.Instance.PrefabsStore.Inventory.Create(Game.Instance.InventoryRoot, Vector3.zero, null);
                 inventory.SetupIdentity(name, InventoryType.Monster, placeable.Settings.Icon);
             }
-            if (label.CanBeInInventory(inventory))
-                inventory.Store(label);
+            inventory.TryPickUp(label);
         }
 
         public override Label InventoryGet() => inventory != null ? inventory.ActiveObj : null;

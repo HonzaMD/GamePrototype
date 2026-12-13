@@ -77,6 +77,7 @@ namespace Assets.Scripts.Core
         Door,
         Interactive,
         Convertable,
+        SpecialInvPickup,
     }
 
     public static class KsidX

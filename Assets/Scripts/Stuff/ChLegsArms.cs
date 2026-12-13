@@ -166,6 +166,7 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
 
     protected void AdjustLegsArms(bool allowHoldDrop)
     {
+        ReleaseBrokenLimbs();
         TickLimbTimers();
         DetachUnwantedLimbs(allowHoldDrop);
         TryCatchWithFreeLeg();

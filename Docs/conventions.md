@@ -282,9 +282,17 @@ Druhé použití jsou posuvné dveře: po dobu pohybu drží kinematické RB a h
 ### Přesun mezi rovinami Z
 Pohyblivý objekt leží přesně v rovině 0 nebo 0,5. Přesouvá se teleportem přes `Placeable.MoveZ`, předtím je nutný test místa:
 - **Samotný objekt:** `CanZMove`. Objekt s připojeným `RbJoint` odmítne.
-- **I s připojenými objekty:** `ZMoveGroup.TryMoveToOtherPlane`. Přesune celou skupinu (méně než 20 objektů), nebo nic. Všichni členové musí mít aktivní RB, ležet ve stejné rovině a nesmí být double-cell. Spojení se statikou tedy přesun zablokuje.
+- **I s připojenými objekty:** `ZMoveGroup.TryMoveToOtherPlane`. Přesune celou skupinu, nebo nic. Skupinu sbírá `RbJointGroup.TryCollect`: nejvýš 20 objektů a všechny s aktivním RB. Všichni musí ležet ve stejné rovině a nesmí být double-cell. Spojení se statikou tedy přesun zablokuje.
 
 Ovládání: **Ctrl** přesune hráče (a co je na něm přilepené) a srovná k němu drženou věc, pokud je samostatná. **E + Ctrl** přesune jen drženou věc i se vším připojeným, hráč zůstane. Samostatnou věc vrátí do roviny hráče až nové uchopení (`TryCorrectZPos`).
+
+### Ukládání skupin do inventáře (SpecialInvPickup)
+Věci s `Ksid.SpecialInvPickup` (větev, lano) hráč jen drží, v inventáři nejsou ani jako aktivní. Uloží je až sebrání (**E**, jde i na skupinu v ruce) přes `Inventory.TryPickUp` → `SpecialInventoryPickup.TryStore`:
+- Celá spojená skupina musí projít `RbJointGroup.TryCollect`, větví smí být nejvýš 4. Jinak se nestane nic.
+- Rozpojí se jen větve mezi sebou nebo lana mezi sebou. Kus, který pak drží ještě něco jiného, neprojde `CanBeInInventory` a zůstane ve světě.
+- Ukládá se prototyp a počet, ne živý objekt. Tlusté větve se přepočtou podle hmotnosti na nejtenčí.
+
+Tyto prototypy musí po `Create` vzniknout volné. `TreeTrunk` je po vytvoření volná větev, strom z ní udělá až `Plant` (volá ho stavba levelu). `RopeSegment` nemá na prefabu žádný joint, vytváří ho až `AddToMap`.
 
 ### RbLabel a connectionCounter
 `RbLabel` drží `connectionCounter`. Každý `RbJoint` při připojení inkrementuje, při odpojení dekrementuje. Jakmile counter == 0 a objekt je kinematický, `RbLabel` se samo zničí.

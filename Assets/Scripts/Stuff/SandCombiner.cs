@@ -185,7 +185,10 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
 
     void ISimpleTimerConsumer.OnTimer() => CollapseNow();
 
-    public void CollapseNow()
+    /// <summary>
+    /// requester: zrnko, kvuli kteremu se rozpada a se kterym volajici dal pracuje. Na zlato se nepromeni (promena ho zabije).
+    /// </summary>
+    public void CollapseNow(Label requester = null)
     {
         var children = ListPool<Placeable>.Rent();
         transform.GetComponentsInLevel1Children(children);
@@ -198,7 +201,7 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
         foreach (var p in children)
         {
             p.transform.SetParent(levelGroup, true);
-            if (p.Settings.Prototype == gravel && TryTurnGolden(map, myCell))
+            if (p != requester && p.Settings.Prototype == gravel && TryTurnGolden(map, myCell))
             {
                 var pos = p.transform.position;
                 p.Kill();

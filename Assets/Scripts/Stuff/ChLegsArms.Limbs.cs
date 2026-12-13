@@ -72,6 +72,27 @@ public abstract partial class ChLegsArms
         }
     }
 
+    // Pojistka: koncetina, ktera ma stav pripojene, ale nic platneho uz nedrzi, by se sama nikdy neuvolnila.
+    // Nastat to nema - znamena to chybu (typicky vyjimku uprostred pripojovani nebo odpojovani).
+    private void ReleaseBrokenLimbs()
+    {
+        for (int f = 0; f < limbStatus.Length; f++)
+        {
+            if (limbStatus[f] <= Timeout)
+                continue;
+            var target = limbTargets[f];
+            bool connected = limbConnectors[f].Type != ConnectableType.Off;
+            if (connected && target && target.IsAlive)
+                continue;
+
+            Debug.LogError($"Koncetina {f} drzi neplatny objekt (stav {limbStatus[f]}, pripojena {connected}, cil {(target ? target.name : "zadny")}), uvolnuji", this);
+            limbStatus[f] = Timeout;                // OnLimbDetached uz nebude nic ukladat
+            if (!connected)
+                limbConnectors[f].ConnectTo(placeable, ConnectableType.LegArm);     // mohla zustat pod cizim objektem, Disconnect ji vrati k telu
+            DetachLimb(f);
+        }
+    }
+
     private void DetachLegIfNeeded(int index)
     {
         if (limbStatus[index] == Catch)
@@ -178,6 +199,7 @@ public abstract partial class ChLegsArms
     }
 
     // Kazde odpojeni sem projde - i zvenku (zniceni predmetu, odpojeni jeho konektoru).
+    // Inventar se resi tady zamerne: vec z inventare se neztrati, ani kdyz ruku odpojil nekdo jiny. Umirajici vec uz se neuklada.
     private Transform OnLimbDetached(int index)
     {
         if (limbIgnoresCollision[index])
@@ -185,9 +207,9 @@ public abstract partial class ChLegsArms
             limbIgnoresCollision[index] = false;
             ScheduleCollisionRestore(limbTargets[index]);
         }
-        if (limbStatus[index] == Hold && IsInventoryActive && !desiredHold)
+        if (limbStatus[index] == Hold && !desiredHold && IsInventoryActive && InventoryGet().IsAlive)
             InventoryReturnRaw();   // ruka uz je Off; InventoryReturn by ji odpojoval podruhe
-        if (limbStatus[index] == PickUp)
+        if (limbStatus[index] == PickUp && limbTargets[index] && limbTargets[index].IsAlive)
             InventoryPickup(limbTargets[index]);
         limbStatus[index] = Timeout;
         limbTargets[index] = null;
@@ -309,9 +331,9 @@ public abstract partial class ChLegsArms
         return false;
     }
 
-    bool TryAttachLimbTo(int index, ref RaycastHit hitInfo, Label reqLabel = null)
+    private bool TryAttachLimbTo(int index, ref RaycastHit hitInfo)
     {
-        if (!FindLimbTarget(ref hitInfo, reqLabel, out var label))
+        if (!FindLimbTarget(ref hitInfo, null, out var label))
             return false;
         AttachLimbTo(index, label);
         return true;
