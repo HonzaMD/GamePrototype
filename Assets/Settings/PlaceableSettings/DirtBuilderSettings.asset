@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Prototype: {fileID: 6305871483602145192, guid: 2012e8de97baffe4e999dd1715089792,
     type: 3}
-  Icon: {fileID: -1116921671, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
+  Icon: {fileID: 1880329405, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
   IconOrder: 34
   SimMaterial: 0
   HasSubPlaceables: 0
@@ -42,6 +42,7 @@ MonoBehaviour:
   ContactDmgPerFrame: 0
   MaxHealth: 0
   DamageResistances: []
+  EnergySettings: {fileID: 0}
   ActivityAnimation:
     serializedVersion: 2
     m_Curve:

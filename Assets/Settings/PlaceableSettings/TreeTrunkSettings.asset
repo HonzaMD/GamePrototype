@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Prototype: {fileID: 6775631822639401165, guid: fb03e9abe807a684fab92f3e3d57f675,
     type: 3}
-  Icon: {fileID: 0}
-  IconOrder: 0
+  Icon: {fileID: 1164310637, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
+  IconOrder: 40
+  SimMaterial: 0
   HasSubPlaceables: 0
   Unseparable: 0
   AutoAtachRB: 0
+  IsStatic: 0
   SecondaryMapIndex: 0
   IsTrigger: 0
   RecomputeBB: 0
@@ -32,10 +34,15 @@ MonoBehaviour:
   SpStretchLimit: 800
   SpCompressLimit: 800
   SpMomentLimit: 500
+  RecievesOnCollisionEnter: 0
+  RecievesOnCollisionStay: 0
+  HasMultiplePhysicsEvents: 0
   KnifeDmg: 0
+  KnifeJointCutStretchLimit: 0
   ContactDmgPerFrame: 0
   MaxHealth: 0
   DamageResistances: []
+  EnergySettings: {fileID: 0}
   ActivityAnimation:
     serializedVersion: 2
     m_Curve: []

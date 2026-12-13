@@ -310,6 +310,7 @@ MonoBehaviour:
   Ksid: 49
   CellBlocking: 0
   SubCellFlags: 1
+  alwaysMapMove: 0
   Settings: {fileID: 11400000, guid: 903f3ad81ca258543b0c7f317f28bcf9, type: 2}
 --- !u!114 &5638375161236795016
 MonoBehaviour:
@@ -419,7 +420,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3475a074698047c40ae7dece8e99d7de, type: 2}
+  - {fileID: 2100000, guid: 2be3dfb3d6d32d545a82e19bbb544f06, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

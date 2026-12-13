@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Prototype: {fileID: 3723724785217879925, guid: e1799f448800a57419556ccf249bb843,
     type: 3}
-  Icon: {fileID: 1112412212, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
-  IconOrder: 10
+  Icon: {fileID: -1211459605, guid: a9320db951d9eef44baa5ac6e33a861e, type: 3}
+  IconOrder: 15
   SimMaterial: 0
   HasSubPlaceables: 0
   Unseparable: 0
