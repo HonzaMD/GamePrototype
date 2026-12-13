@@ -25,6 +25,7 @@ namespace Assets.Scripts.Core
         public Vector2 MoveAxes;
         public bool CatchHeld;                  // prave tlacitko / C
         public bool ThrowHeld;                  // R
+        public bool PickupHeld;                 // E
         public bool ZMoveHeld;                  // Ctrl
         public bool SlowHeld;                   // Shift
 
@@ -244,6 +245,7 @@ namespace Assets.Scripts.Core
             pending.MoveAxes = new Vector2(Mathf.Clamp(Input.GetAxis("Horizontal"), -1, 1), Mathf.Clamp(Input.GetAxis("Vertical"), -1, 1));
             pending.CatchHeld = Input.GetMouseButton(1) || Input.GetKey(KeyCode.C);
             pending.ThrowHeld = Input.GetKey(KeyCode.R);
+            pending.PickupHeld = pickupHeld;
             pending.ZMoveHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
             pending.SlowHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 

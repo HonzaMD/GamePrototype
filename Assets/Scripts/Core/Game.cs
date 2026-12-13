@@ -87,6 +87,8 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
     private int lastGCCount;
 
     public int CollisionLayaerMask { get; private set; }
+    public int SmallObjsLayer { get; private set; }
+    public int SmallObjsCollisionMask { get; private set; }     // vrstva SmallObjs (lano) koliduje s jinymi vrstvami nez ostatni
 
     public double[] UpdateTimes = new double[8];
     public double[] VisibiltyTimes = new double[6];
@@ -409,6 +411,8 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
         if (StaticPhysics == null)
             StaticPhysics = new SpInterface();
         CollisionLayaerMask = LayerMask.GetMask("Default", "MovingObjs");
+        SmallObjsLayer = LayerMask.NameToLayer("SmallObjs");
+        SmallObjsCollisionMask = LayerMask.GetMask("Default", "SmallObjs");
         MovingObjects ??= new MovingObjects();
     }
 

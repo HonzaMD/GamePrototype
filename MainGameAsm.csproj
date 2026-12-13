@@ -119,6 +119,7 @@
     <Compile Include="Assets\Scripts\Map\WorldBuilder.cs" />
     <Compile Include="Assets\Scripts\Stuff\ChLegsArms.Limbs.cs" />
     <Compile Include="Assets\Scripts\Stuff\StickyBomb2.cs" />
+    <Compile Include="Assets\Scripts\Utils\ZMoveGroup.cs" />
     <Compile Include="Assets\Scripts\Bases\Connectable.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\KeysToInventory.cs" />
     <Compile Include="Assets\Scripts\Bases\StickyBase.cs" />

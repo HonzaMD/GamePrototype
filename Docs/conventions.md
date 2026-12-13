@@ -279,6 +279,13 @@ Druhé použití jsou posuvné dveře: po dobu pohybu drží kinematické RB a h
 - `AddSpNode()` / `SpInterface.AddInCommand()` — registrace do statické fyziky.
 - `SpFall()` — StaticPhysics zjistila, že uzel nemá oporu → přejde na aktivní RB.
 
+### Přesun mezi rovinami Z
+Pohyblivý objekt leží přesně v rovině 0 nebo 0,5. Přesouvá se teleportem přes `Placeable.MoveZ`, předtím je nutný test místa:
+- **Samotný objekt:** `CanZMove`. Objekt s připojeným `RbJoint` odmítne.
+- **I s připojenými objekty:** `ZMoveGroup.TryMoveToOtherPlane`. Přesune celou skupinu (méně než 20 objektů), nebo nic. Všichni členové musí mít aktivní RB, ležet ve stejné rovině a nesmí být double-cell. Spojení se statikou tedy přesun zablokuje.
+
+Ovládání: **Ctrl** přesune hráče (a co je na něm přilepené) a srovná k němu drženou věc, pokud je samostatná. **E + Ctrl** přesune jen drženou věc i se vším připojeným, hráč zůstane. Samostatnou věc vrátí do roviny hráče až nové uchopení (`TryCorrectZPos`).
+
 ### RbLabel a connectionCounter
 `RbLabel` drží `connectionCounter`. Každý `RbJoint` při připojení inkrementuje, při odpojení dekrementuje. Jakmile counter == 0 a objekt je kinematický, `RbLabel` se samo zničí.
 

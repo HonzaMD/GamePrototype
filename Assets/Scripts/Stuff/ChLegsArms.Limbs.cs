@@ -219,6 +219,17 @@ public abstract partial class ChLegsArms
         }
     }
 
+    // Po presunu group do druhe roviny Z: pusti opory, ktere odesly. Odeslo-li i telo (je na group prilepene), pusti vsechny.
+    private void DetachLimbsCaughtOn(List<Placeable> group)
+    {
+        bool bodyMoved = group.Contains(placeable);
+        for (int f = 0; f < Limbs.Length; f++)
+        {
+            if (limbStatus[f] == Catch && (bodyMoved || group.Contains(limbTargets[f].KillableLabel() as Placeable)))
+                DetachLimb(f);
+        }
+    }
+
     private void DetachAllLimbs()
     {
         for (int f = 0; f < Limbs.Length; f++)

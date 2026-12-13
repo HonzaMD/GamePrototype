@@ -149,7 +149,7 @@ namespace Assets.Scripts.Ai
         // (dvoubunkove telo se nepresune nikdy).
         public void ZMoveToOtherPlane()
         {
-            desiredZMove = placeable.CellZ == 0 ? Map.Map.CellSize.z : -Map.Map.CellSize.z;
+            desiredZMove = true;
         }
 
         private void Think()

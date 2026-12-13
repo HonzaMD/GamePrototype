@@ -323,6 +323,22 @@ public abstract partial class ChLegsArms
         }
     }
 
+    // Presune drzeny predmet i se vsim, co je s nim spojene, do druhe roviny Z. Telo zustane a drzi dal.
+    // Misto, kde stoji telo, predmetum nevadi.
+    protected bool TryMoveHeldToOtherPlane()
+    {
+        var ho = GetHoldObject();
+        if (ho == null)
+            return false;
+
+        var group = ListPool<Placeable>.Rent();
+        bool moved = ZMoveGroup.TryMoveToOtherPlane(ho.PlaceableC, map, placeable, group);
+        if (moved)
+            DetachLimbsCaughtOn(group);
+        group.Return();
+        return moved;
+    }
+
     private void TryHoldInventory(int index)
     {
         var item = InventoryGet();

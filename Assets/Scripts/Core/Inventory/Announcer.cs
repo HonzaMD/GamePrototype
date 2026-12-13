@@ -21,6 +21,7 @@ namespace Assets.Scripts.Core.Inventory
         public const string FastMode = "Zrychlen čas.";
         public const string Pause = "Pauza.";
         public const string CantDoNow = "Zrovna to nejde.";
+        public const string CantMoveToOtherPlane = "Nejde přesunout.";
     }
 
     /// <summary>

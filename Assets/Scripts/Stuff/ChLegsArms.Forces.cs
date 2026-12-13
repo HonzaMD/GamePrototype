@@ -131,24 +131,25 @@ public abstract partial class ChLegsArms
     }
 
     // POZOR: teleportuje transform po ose Z, odpoji chycene koncetiny a prehmatne drzeny predmet.
+    // Co je na telo prilepene (RbJoint), jde s nim.
     private void ApplyZMove()
     {
-        if (desiredZMove == 0)
+        if (!desiredZMove)
             return;
+        desiredZMove = false;
 
-        var p = transform.position;
-        if (placeable.CanZMove(p.z + desiredZMove))
+        // Drzeny predmet muze cekat v cilove rovine. S telem nekoliduje, misto tedy neblokuje.
+        var ho = GetHoldObject();
+        var group = ListPool<Placeable>.Rent();
+        if (ZMoveGroup.TryMoveToOtherPlane(placeable, map, ho, group))
         {
-            p.z += desiredZMove;
-            transform.position = p;
-            var ho = GetHoldObject();
             if (ho != null)
                 TryCorrectZPos(ho);
             DetachAllCaughtLimbs();
             MarkIdleLimbsFree();
             ResetHold();
         }
-        desiredZMove = 0;
+        group.Return();
     }
 
     protected virtual void AdjustXOrientation()

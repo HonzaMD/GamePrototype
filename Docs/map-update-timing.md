@@ -52,9 +52,9 @@ nebo rotuje mimo fyziku, **musí zavolat `map.Move` v místě změny**.
 **6. `UpdateTriggers()` viděl mapu o frame starou.** Řešeno — mapa je čerstvá už
 na začátku `Update`.
 
-**7. `ApplyZMove` nevolá `map.Move`.** Teleport v Z mění `CellBlocking` bity
-`Cell0`/`Cell1`, které práh (jen XY) nezachytí. Postavy mají `AlwaysMapMove`, takže
-se to propíše v refreshi po nejbližší simulaci.
+**7. Teleport v Z mění `CellBlocking` bity** `Cell0`/`Cell1`, které práh (jen XY)
+nezachytí. `Placeable.MoveZ` proto volá `map.Move` sám (používá ho i `ApplyZMove`
+přes `ZMoveGroup`).
 
 **8. Kontrakt `IActiveObject` placeable nebyl vynucený.** Řešeno rozpojením —
 členství v `Game.MovingObjects` určuje jen aktivní RB, nezávisle na `IActiveObject`.

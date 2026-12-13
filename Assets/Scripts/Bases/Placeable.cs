@@ -342,33 +342,36 @@ public class Placeable : Label, ILevelPlaceabe
         }
     }
 
-    public bool CanZMove(float newZ)
+    /// <summary>
+    /// Presun samotneho objektu. Objekty spojene RbJointy presouva ZMoveGroup.
+    /// </summary>
+    public bool CanZMove(float newZ, Label ignored) => !HasRbJoints() && IsFreeAtZ(newZ, ignored, null);
+
+    private static readonly Collider[] collidersBuff = new Collider[32];
+
+    /// <summary>
+    /// Ma objekt na pozici newZ misto? Kolize s ignored a se cleny group nevadi.
+    /// </summary>
+    internal bool IsFreeAtZ(float newZ, Label ignored, List<Placeable> group)
     {
-        if (HasRbJoints())
-            return false;
         var halfSize = Vector2.Max(Size * 0.5f - new Vector2(0.05f, 0.05f), new Vector2(0.02f, 0.02f));
         var center = Center.AddZ(newZ);
-        return (!Physics.CheckBox(center, halfSize.AddZ(0.2f), Quaternion.identity, Game.Instance.CollisionLayaerMask, QueryTriggerInteraction.Ignore));
-    }
+        var game = Game.Instance;
+        int mask = gameObject.layer == game.SmallObjsLayer ? game.SmallObjsCollisionMask : game.CollisionLayaerMask;
+        int count = Physics.OverlapBoxNonAlloc(center, halfSize.AddZ(0.2f), collidersBuff, Quaternion.identity, mask, QueryTriggerInteraction.Ignore);
 
-    private static Collider[] collidersBuff = new Collider[4];
-    public bool CanZMove(float newZ, Label exception)
-    {
-        if (HasRbJoints())
-            return false;
-        var halfSize = Vector2.Max(Size * 0.5f - new Vector2(0.05f, 0.05f), new Vector2(0.02f, 0.02f));
-        var center = Center.AddZ(newZ);
-        int count = Physics.OverlapBoxNonAlloc(center, halfSize.AddZ(0.2f), collidersBuff, Quaternion.identity, Game.Instance.CollisionLayaerMask, QueryTriggerInteraction.Ignore);
-        if (count == 0)
-            return true;
-        if (count == collidersBuff.Length)
-            return false;
-
-        bool ok = true;
+        bool ok = count < collidersBuff.Length;
         for (int f = 0; f < count; f++)
         {
-            if (!ok || !Label.TryFind(collidersBuff[f].transform, out var l) || l != exception)
-                ok = false;
+            if (ok)
+            {
+                ok = Label.TryFind(collidersBuff[f].transform, out var l);
+                if (ok)
+                {
+                    l = l.KillableLabel();
+                    ok = l && (l == ignored || (group != null && l is Placeable p && group.Contains(p)));
+                }
+            }
             collidersBuff[f] = null;
         }
         return ok;

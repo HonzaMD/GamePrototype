@@ -340,11 +340,28 @@ public class Character3 : ChLegsArms, IHasInventory
             }
         }
 
-        if (zMoveTimeout <= 0 && cState != ControlState.ItemAnimation && input.ZMoveHeld)
+        ControlZMove(input);
+    }
+
+    // Ctrl presouva hrace, E + Ctrl jen drzenou vec. Pri drzeni opakovane po timeoutu.
+    private void ControlZMove(in PlayerInput input)
+    {
+        if (!input.ZMoveHeld || zMoveTimeout > 0 || cState == ControlState.ItemAnimation)
+            return;
+
+        zMoveTimeout = 1;
+        if (!input.PickupHeld)
         {
-            desiredZMove = transform.position.z < 0.25f ? Map.CellSize.z : -Map.CellSize.z;
-            zMoveTimeout = 1;
+            desiredZMove = true;
+            return;
         }
+
+        if (!GetHoldObject())
+            return;
+        if (cState == ControlState.PickupPrepare)
+            ResetControl();     // jako klik behem E: pusteni E uz nezacne sbirat
+        if (!TryMoveHeldToOtherPlane())
+            Announce(Announcements.CantMoveToOtherPlane, AnnounceStyle.Warning);
     }
 
     // Stavy, ve kterych klik provadi akci. Pickup klik zaroven ukonci. Ostatni stavy maji klik pro sebe.

@@ -96,7 +96,7 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
     protected int lastXOrientation = 1;
     protected bool desiredJump;
     protected float desiredJumpHeight;   // [m] vyska odrazu, 0 = JumpHeight (strop); po odrazu se nuluje
-    protected float desiredZMove;
+    protected bool desiredZMove;         // prejit do druhe roviny Z
     protected bool desiredCatch;
     protected bool desiredHold;
     protected bool desiredPickUp;
@@ -304,7 +304,7 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
         desiredVelocity = Vector2.zero;
         desiredJump = false;
         desiredJumpHeight = 0;
-        desiredZMove = 0;
+        desiredZMove = false;
         desiredCatch = false;
         desiredHold = false;
         desiredPickUp = false;
