@@ -38,7 +38,15 @@ namespace Assets.Scripts.Stuff
         {
             var segments = ListPool<Placeable>.Rent();
             PlankSegment.AddToMap(map, Game.Instance.PrefabsStore.DoorSegment, parent, start, end, segments);
+            LinkSegments(segments);
+            segments.Return();
+        }
 
+        /// <summary>
+        /// Udela z rady segmentu jedny dvere. Sousedni segmenty uz musi byt propojene jointem (SpConnectionFinder).
+        /// </summary>
+        internal static void LinkSegments(List<Placeable> segments)
+        {
             for (int i = 0; i + 1 < segments.Count; i++)
             {
                 var a = (DoorSegment)segments[i];
@@ -46,13 +54,11 @@ namespace Assets.Scripts.Stuff
                 a.next = b;
                 b.prev = a;
 
-                // joint i -> i+1 uz vytvoril PlankSegment.AddToMap, CreateRbJoint vrati existujici
+                // CreateRbJoint vrati existujici joint
                 var j = a.CreateRbJoint(b);
                 j.EnableRbjCleanup(a);
                 j.OtherConnectable.EnableRbjCleanup(b);
             }
-
-            segments.Return();
         }
 
         public override void RefreshCoordinates()

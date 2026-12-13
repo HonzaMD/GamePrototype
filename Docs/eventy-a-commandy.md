@@ -203,6 +203,21 @@ interface IInteractive
 
 `CanInteract` řeší dosah i další podmínky. Při `true` nastaví kurzor s `ActionKind.Interact`, při `false` na `action` nesahá. Volá se i ve `FixedUpdate` těsně před `Interact`, proto smí zapisovat jen do předané `action`. Objekt musí mít `Ksid.Interactive`. Viz `DoorSegment.cs`.
 
+### `ITargetAction` — akce na objektu pod myší
+
+```csharp
+interface ITargetAction
+{
+    Ksid TargetKsid { get; }
+    bool CanDo(Label target, Character3 character, PlayerAction action);
+    bool Do(Label target, Character3 character);
+}
+```
+
+Společný průběh pro „najdi pod myší, otestuj, zapamatuj si cíl, při kliku najdi a otestuj znovu“. `InputController.TryAimTarget` ho volá v `Update`, `TryDoTarget` ve `FixedUpdate` s paprskem z okamžiku kliknutí. Pozici myši proto ber z `action.GetMousePosOnZPlane`, ne z `InputControlleru`.
+
+Implementace: `InputController.InteractAction` (volá `IInteractive`) a `Converter` (`Ksid.Convertable`, přeměna žebříku na dveře, volá ho `DirtBuilder`).
+
 ### `IHandAimer` — kurzor držené věci
 
 ```csharp
@@ -212,7 +227,7 @@ interface IHandAimer
 }
 ```
 
-`DirtBuilder` nastaví marker s `HandActivate`. Ovoce (`Consumable`) přidá jen text „Sníst“ s `Default`.
+`DirtBuilder` nejdřív zkusí přeměnu (`Converter`), jinak nastaví marker s `HandActivate`. Ovoce (`Consumable`) přidá jen text „Sníst“ s `Default`.
 
 ---
 

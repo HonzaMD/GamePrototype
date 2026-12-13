@@ -142,8 +142,9 @@
     <Compile Include="Assets\Scripts\Core\FastModeDriver.cs" />
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.Throw.cs" />
     <Compile Include="Assets\Scripts\Bases\KillAfterThrow.cs" />
-    <Compile Include="Assets\Scripts\Map\MapSecondary.cs" />
     <Compile Include="Assets\Scripts\Core\MousePicker.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Converter.cs" />
+    <Compile Include="Assets\Scripts\Map\MapSecondary.cs" />
     <Compile Include="Assets\Scripts\Stuff\PlankSegment.cs" />
     <Compile Include="Assets\Scripts\Core\Highlight\HighlightManager.cs" />
     <Compile Include="Assets\Scripts\Utils\BinaryHeap.cs" />
@@ -175,12 +176,12 @@
     <Compile Include="Assets\Scripts\Core\Game.cs" />
     <Compile Include="Assets\Scripts\Map\MapBase.cs" />
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.Stuck.cs" />
+    <Compile Include="Assets\Scripts\Core\PlayerAction.cs" />
     <Compile Include="Assets\Scripts\Stuff\Character3.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\SpNode.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\ComponentTypeConverter.cs" />
     <Compile Include="Assets\Scripts\Stuff\ThrowAndConvert.cs" />
     <Compile Include="Assets\Scripts\Map\Levels\WallFollower.cs" />
-    <Compile Include="Assets\Scripts\Core\PlayerAction.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\Hud.cs" />
     <Compile Include="Assets\Scripts\Map\RegionMap.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\AddColorWorker.cs" />

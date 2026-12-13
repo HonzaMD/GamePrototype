@@ -16,6 +16,7 @@ namespace Assets.Scripts.Core
     /// Co udela pristi klik a jak to ukazat. Plati jeden snimek: InputController ji kazdy GameUpdate vycisti,
     /// necha naplnit (IHandAimer, pak IInteractive) a vykresli. Kdo nastavi kind jiny nez Default, klik si zabral.
     /// Kazde Set* zahodi, co nastavil predchozi zdroj.
+    /// Pri opakovanem testu ve FixedUpdate se plni jina instance s paprskem z okamziku kliku.
     /// </summary>
     public class PlayerAction
     {
@@ -28,8 +29,13 @@ namespace Assets.Scripts.Core
         public Color OutlineColor { get; private set; }
         public List<Label> Outlined => outlined;
 
-        /// <summary>Objekt pro Interact, vyplnuje InputController.</summary>
+        /// <summary>Objekt pod mysi, kteremu klik patri, vyplnuje InputController. Klik ho nese do FixedUpdate.</summary>
         public Label Target { get; private set; }
+
+        /// <summary>Mysi paprsek, pro ktery se akce vyhodnocuje.</summary>
+        public Ray MouseRay { get; private set; }
+
+        public Vector3 GetMousePosOnZPlane(float z) => MouseRay.GetPoint((z - MouseRay.origin.z) / MouseRay.direction.z);
 
         /// <summary>Kurzor ve svete: libovolny scenovy Transform, rozsviti se na zadane pozici.</summary>
         public void SetMarker(ActionKind kind, Transform marker, Vector3 position, string text = null)
@@ -51,14 +57,17 @@ namespace Assets.Scripts.Core
         /// <summary>Jen popis u mysi. S kind Default zustava klik volny pro dalsi zdroje.</summary>
         public void SetText(ActionKind kind, string text) => Init(kind, text);
 
-        internal void SetInteractTarget(Label target)
+        internal void SetTarget(Label target)
         {
-            if (Kind != ActionKind.Interact)
-                Init(ActionKind.Interact, null);
+            Debug.Assert(Kind != ActionKind.Default, "Akce s cilem si musi zabrat klik");
             Target = target;
         }
 
-        internal void Clear() => Init(ActionKind.Default, null);
+        internal void Clear(Ray mouseRay = default)
+        {
+            Init(ActionKind.Default, null);
+            MouseRay = mouseRay;
+        }
 
         private void Init(ActionKind kind, string text)
         {
@@ -78,11 +87,13 @@ namespace Assets.Scripts.Core
         public const string Open = "Otevřít";
         public const string Close = "Zavřít";
         public const string Eat = "Sníst";
+        public const string ConvertToDoor = "Předělat na dveře";
     }
 
     public static class OutlineColors
     {
         public static readonly Color Interact = new(1f, 0.85f, 0.4f);
+        public static readonly Color Allowed = new(0.3f, 1f, 0.35f);
         public static readonly Color Blocked = new(1f, 0.15f, 0.1f);
     }
 }

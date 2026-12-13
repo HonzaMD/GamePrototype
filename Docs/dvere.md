@@ -14,6 +14,13 @@ Dveře jsou řada `DoorSegment` (jako žebřík), propojená SP jointy a obousm�
 - Na každé místo se postaví dvoje samostatné dveře, v rovině 0 a 0,5. Otevírají se každé zvlášť.
 - Collider segmentu má hloubku 0,44, aby mezi rovinami zbyla mezera 0,06. `SpConnectionFinder` spojuje objekty do 0,05, s hloubkou 0,45 by o spojení obojích dveří rozhodovalo zaokrouhlení.
 
+## Přestavba ze žebříku (`Stuff/Converter.cs`)
+- `DirtBuilder` v ruce, kurzor na žebříku (`Ksid.Convertable`) do 1,5 m od držadla. Převede se souvislá řada segmentů se středem do 1,2 m od kurzoru. Stojí energii (`EnergyAction.Convert`). Delší žebřík se převádí po částech, každá část jsou samostatné dveře.
+- Řada se hledá po jointech, soused navíc musí navazovat v ose (joint spojuje i žebříky vedle sebe).
+- Napojení dělá `SpConnectionFinder`: `SaveJoints` před zabitím uloží pevné spoje žebříku se `SpNode`, `TryConnect` je na dveřích obnoví a přidá okolní statickou fyziku stejně jako u nového žebříku. `DeepGlue` se nehodí: lepí i volné objekty, zesiluje spoje a mohl by vynechat spoj mezi segmenty.
+- Převést jde i volný žebřík. Když se dveře chytí, přejde do SP i zbytek žebříku, který na nich drží. Když ne, zůstanou na RB a nejdou otevřít.
+- Lano, bomba a klouby se ze žebříku uvolní.
+
 ## Ovládání
 - `IInteractive` (`Ksid.Interactive`), klik na kterýkoli segment. `CanInteract`: segment pod myší je do 1,5 m od `ArmSphere` a všechny segmenty jsou v SP (`SpNodeIndex != 0`); obrys dostanou celé dveře, popis „Otevřít“/„Zavřít“. `Interact` přepne cíl celých dveří. Viz `eventy-a-commandy.md`.
 - Pohyb po Z ven z mapy: rovina 0 → −0,5, rovina 0,5 → 1. XY se nemění, SP (2D) ani `CellZ` to neovlivní.

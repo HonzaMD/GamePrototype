@@ -38,3 +38,6 @@ MonoBehaviour:
   DirtBuild:
     Cost: 10
     MinEnergy: 15
+  Convert:
+    Cost: 10
+    MinEnergy: 15

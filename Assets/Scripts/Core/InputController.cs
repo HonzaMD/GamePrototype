@@ -36,7 +36,7 @@ namespace Assets.Scripts.Core
         public bool PrimaryReleased;
         public bool PrimaryPressedWithPickup;   // stav E v okamziku kliknuti
         public ActionKind PrimaryKind;          // komu klik patri, plati jen s PrimaryPressed
-        public Label PrimaryTarget;             // cil Interact; mohl mezitim zaniknout
+        public Label PrimaryTarget;             // objekt, kteremu klik patri (ITargetAction); mohl mezitim zaniknout
         public Ray PrimaryRay;                  // mysi paprsek v okamziku kliknuti
         public bool JumpPressed;
         public float JumpPressTime;             // plati jen s JumpPressed
@@ -83,6 +83,7 @@ namespace Assets.Scripts.Core
         private readonly PlayerAction action = new();       // co udela pristi klik, plati jeden snimek
         private readonly PlayerAction recheck = new();      // pro opakovany test ve FixedUpdate, nekresli se
         private readonly List<Label> picked = new();
+        private readonly InteractAction interactAction = new();
 
         public MousePicker MousePicker { get; } = new();
 
@@ -258,7 +259,7 @@ namespace Assets.Scripts.Core
             bool primaryHeld = Input.GetMouseButton(0);
 
             // E + klik je vzdy sbirani, proto se s drzenym E nic nenabizi.
-            action.Clear();
+            action.Clear(GetMouseRay());
             if (!guiInFocus && !pickupHeld && (primaryDown || !primaryHeld))
                 EvaluateAction();
 
@@ -268,7 +269,7 @@ namespace Assets.Scripts.Core
                 pending.PrimaryPressedWithPickup = pickupHeld;
                 pending.PrimaryKind = action.Kind;
                 pending.PrimaryTarget = action.Target;
-                pending.PrimaryRay = GetMouseRay();
+                pending.PrimaryRay = action.MouseRay;
             }
 
             if (Input.GetButtonDown("Jump"))
@@ -303,37 +304,61 @@ namespace Assets.Scripts.Core
                 return;
 
             Character.UpdateHandAim(action);
-            if (action.Kind != ActionKind.Default)
-                return;
+            if (action.Kind == ActionKind.Default)
+                TryAimTargetAction(interactAction, Character, action);
+        }
 
-            MousePicker.Find(GetMouseRay(), Character, Ksid.Interactive, picked);
+        // Zabere klik pro prvni objekt pod mysi, ktery targetAction prijme. Kurzor nastavuje targetAction.
+        internal bool TryAimTargetAction(ITargetAction targetAction, Character3 character, PlayerAction action)
+        {
+            bool found = false;
+            MousePicker.Find(action.MouseRay, character, targetAction.TargetKsid, picked);
             foreach (var label in picked)
             {
-                if (label.TryGetComponent(out IInteractive interactive) && interactive.CanInteract(Character, action))
+                if (targetAction.CanDo(label, character, action))
                 {
-                    action.SetInteractTarget(label);
+                    action.SetTarget(label);
+                    found = true;
                     break;
                 }
             }
             picked.Clear();
+            return found;
         }
 
-        // Klik zabrany pro Interact, vola postava ve fixed kroku. Od kliku se svet mohl zmenit: cil musi byt
+        // Provede klik zabrany pres TryAimTarget, vola se ve fixed kroku. Od kliku se svet mohl zmenit: cil musi byt
         // porad pod paprskem kliku a souhlasit. Jinak se neprovede nic, ani jina akce.
-        internal void TryInteract(Character3 character)
+        internal bool TryDoTargetAction(ITargetAction targetAction, Character3 character)
         {
             var target = frame.PrimaryTarget;
             if (!target)
-                return;
+                return false;
 
-            MousePicker.Find(frame.PrimaryRay, character, Ksid.Interactive, picked);
+            MousePicker.Find(frame.PrimaryRay, character, targetAction.TargetKsid, picked);
             bool found = picked.Contains(target);
             picked.Clear();
 
+            recheck.Clear(frame.PrimaryRay);
+            bool done = found && targetAction.CanDo(target, character, recheck) && targetAction.Do(target, character);
             recheck.Clear();
-            if (found && target.TryGetComponent(out IInteractive interactive) && interactive.CanInteract(character, recheck))
-                interactive.Interact(character);
-            recheck.Clear();
+            return done;
+        }
+
+        // Klik zabrany pro Interact, vola postava ve fixed kroku.
+        internal void TryInteract(Character3 character) => TryDoTargetAction(interactAction, character);
+
+        private sealed class InteractAction : ITargetAction
+        {
+            public Ksid TargetKsid => Ksid.Interactive;
+
+            public bool CanDo(Label target, Character3 character, PlayerAction action)
+                => target.TryGetComponent(out IInteractive interactive) && interactive.CanInteract(character, action);
+
+            public bool Do(Label target, Character3 character)
+            {
+                target.GetComponent<IInteractive>().Interact(character);
+                return true;
+            }
         }
 
         // Jedine misto, ktere PlayerAction kresli: marker, obrys a popis u mysi.

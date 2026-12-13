@@ -1,4 +1,5 @@
-﻿using Assets.Scripts.Core;
+﻿using Assets.Scripts.Bases;
+using Assets.Scripts.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,6 +9,29 @@ using UnityEngine;
 
 namespace Assets.Scripts.Utils
 {
+    /// <summary>
+    /// Pevny spoj uzlu s necim mimo skupinu, ulozeny pred nahradou skupiny za jinou.
+    /// </summary>
+    internal readonly struct SavedJoint
+    {
+        public readonly int Node;           // index v nodes, nova skupina musi mit na stejnem indexu nahradu
+        public readonly Placeable Other;
+
+        public SavedJoint(int node, Placeable other)
+        {
+            Node = node;
+            Other = other;
+        }
+
+        public bool IsAlive => Other && Other.IsAlive;
+        public bool IsStatic => Other.SpNodeIndex != 0 || Other.Ksid.IsChildOfOrEq(Ksid.SpFixed);
+    }
+
+    /// <summary>
+    /// Propoji nodes do rady (i s i+1) a napoji je na okolni statickou fyziku, ktere se dotykaji.
+    /// Nemaji-li se ceho chytit, zustanou volne na RB.
+    /// Nahrada skupiny za jinou: SaveJoints na stare, zabit, vytvorit nove a predat saved - spoje se obnovi.
+    /// </summary>
     internal struct SpConnectionFinder
     {
         private readonly int tag;
@@ -16,6 +40,7 @@ namespace Assets.Scripts.Utils
         private readonly Map.Map map;
         private readonly List<Placeable> candidates;
         private readonly Ksids ksids;
+        private readonly List<SavedJoint> saved;
 
         private const int step3 = 3;
 
@@ -29,7 +54,7 @@ namespace Assets.Scripts.Utils
         }
 
 
-        public SpConnectionFinder(List<Placeable> nodes, Map.Map map)
+        public SpConnectionFinder(List<Placeable> nodes, Map.Map map, List<SavedJoint> saved = null)
         {
             this.map = map;
             tag = map.GetNextTag();
@@ -37,11 +62,42 @@ namespace Assets.Scripts.Utils
             candidates = ListPool<Placeable>.Rent();
             connected = false;
             ksids = Game.Instance.Ksids;
+            this.saved = saved;
+        }
+
+        /// <summary>
+        /// Ulozi pevne spoje nodes s okolnimi SpNode. Ostatni (lano, bomba, klouby) se neukladaji,
+        /// vlastnik z EnableRbjCleanup taky ne.
+        /// </summary>
+        public static void SaveJoints(List<Placeable> nodes, List<SavedJoint> output)
+        {
+            var rbjs = ListPool<RbJoint>.Rent();
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                nodes[i].ParentForConnections.GetComponentsInLevel1Children(rbjs);
+                foreach (var rbj in rbjs)
+                {
+                    if (IsSolid(rbj) && !nodes.Contains(rbj.OtherObj))
+                        output.Add(new SavedJoint(i, rbj.OtherObj));
+                }
+                rbjs.Clear();
+            }
+            rbjs.Return();
+        }
+
+        private static bool IsSolid(RbJoint rbj)
+        {
+            // IsConnected vyradi prasknuty joint (zniceny Unity objekt projde pres is)
+            return rbj.IsConnected
+                && ((rbj.state & RbJoint.State.SpConnection) != 0 || rbj.Joint is FixedJoint)
+                && rbj.OtherObj.Ksid.IsChildOfOrEq(Ksid.SpNode);
         }
 
         public void TryConnect()
         {
             GiveTag();
+            if (saved != null)
+                RestoreStaticJoints();
 
             int i = 0;
             int lastI = 0;
@@ -70,6 +126,8 @@ namespace Assets.Scripts.Utils
                 TryConnctGap(lastI, nodes.Count - 1);
 
             CreateJoints();
+            if (saved != null)
+                RestoreLooseJoints();
 
             candidates.Return();
         }
@@ -226,6 +284,64 @@ namespace Assets.Scripts.Utils
                 else
                     j.SetupRb();
             }
+        }
+
+        private void RestoreStaticJoints()
+        {
+            foreach (var s in saved)
+            {
+                if (s.IsAlive && s.IsStatic)
+                {
+                    nodes[s.Node].CreateRbJoint(s.Other).SetupSp();
+                    connected = true;
+                }
+            }
+        }
+
+        // Kdyz se nodes chytily, prejdou volne objekty do SP s nimi, i se vsim, co na nich pevne drzi.
+        private void RestoreLooseJoints()
+        {
+            var toSpread = ListPool<Placeable>.Rent();
+            foreach (var s in saved)
+            {
+                if (!s.IsAlive)
+                    continue;
+                var rbj = nodes[s.Node].CreateRbJoint(s.Other);
+                if (rbj.state != RbJoint.State.None)
+                    continue;
+                if (connected)
+                {
+                    rbj.SetupSp();
+                    toSpread.Add(s.Other);
+                }
+                else
+                {
+                    rbj.SetupRb();
+                }
+            }
+            SpreadSp(toSpread);
+            toSpread.Return();
+        }
+
+        // Prevede do SP vse, co je s placeables pevne spojene pres RB.
+        private static void SpreadSp(List<Placeable> placeables)
+        {
+            var rbjs = ListPool<RbJoint>.Rent();
+            for (int i = 0; i < placeables.Count; i++)
+            {
+                placeables[i].ParentForConnections.GetComponentsInLevel1Children(rbjs);
+                foreach (var rbj in rbjs)
+                {
+                    if ((rbj.state & RbJoint.State.SpConnection) != 0 || !IsSolid(rbj))
+                        continue;
+                    var other = rbj.OtherObj;
+                    rbj.SetupSp();
+                    if ((rbj.state & RbJoint.State.SpConnection) != 0)
+                        placeables.Add(other);
+                }
+                rbjs.Clear();
+            }
+            rbjs.Return();
         }
     }
 }

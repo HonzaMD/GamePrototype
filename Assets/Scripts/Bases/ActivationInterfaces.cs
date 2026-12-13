@@ -29,4 +29,18 @@ namespace Assets.Scripts.Bases
         bool CanInteract(Character3 character, PlayerAction action);
         void Interact(Character3 character);
     }
+
+    // Akce na objektu pod mysi: hledani, zapamatovani cile a opakovany test pri kliku resi InputController
+    // (TryAimTarget, TryDoTarget). Implementace rika, ktere objekty ji zajimaji a co se s nimi deje.
+    interface ITargetAction
+    {
+        Ksid TargetKsid { get; }
+
+        // true = klik zabran (action ma kind jiny nez Default) a dal se nehleda.
+        // Vola se kazdy Update a znovu ve FixedUpdate tesne pred Do. Mys brat jen z action.
+        bool CanDo(Label target, Character3 character, PlayerAction action);
+
+        // Jen hned po uspesnem CanDo. false = neprovedeno (napr. malo energie).
+        bool Do(Label target, Character3 character);
+    }
 }

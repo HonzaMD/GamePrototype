@@ -14,6 +14,7 @@ namespace Assets.Scripts.Bases
         Throw,
         KnifeStab,
         DirtBuild,
+        Convert,
     }
 
     [Serializable]
@@ -63,6 +64,7 @@ namespace Assets.Scripts.Bases
         [Header("Predmety")]
         public EnergyCost KnifeStab = new() { Cost = 5f, MinEnergy = 10 };
         public EnergyCost DirtBuild = new() { Cost = 10f, MinEnergy = 15 };
+        public EnergyCost Convert = new() { Cost = 10f, MinEnergy = 15 };
 
         private static FieldInfo[] costFields;
 

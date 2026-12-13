@@ -111,6 +111,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Fruit, Ksid.AimsInHand),
 
                 (Ksid.Door, Ksid.Interactive),
+                (Ksid.Ladder, Ksid.Convertable),
 
                 (Ksid.Character, Ksid.DamagedByImpact),
                 (Ksid.Monster, Ksid.DamagedByImpact),

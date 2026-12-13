@@ -10,14 +10,16 @@ namespace Assets.Scripts.Stuff
 {
     // Drzeny nastroj: mire kurzorem na bunku v dosahu a za 16 gravelu v ni postavi hlinu.
     // Misti marker (zeleny = volno, cerveny = blokovano) pres InputController.
+    // Prednost ma premena objektu pod kurzorem (Converter).
     [RequireComponent(typeof(PlaceableSibling))]
     public class DirtBuilder : MonoBehaviour, IHandAimer, IHoldActivate, ISimpleTimerConsumer, IHasCleanup
     {
         private const int GravelCost = 12;
         private const float Reach = 1.5f;        // max vzdalenost stredu bunky od handlu (m)
-        private const float Cooldown = 0.4f;   // kratka neaktivita po stavbe
+        private const float Cooldown = 0.4f;   // kratka neaktivita po stavbe nebo premene
 
         private PlaceableSibling placeable;
+        private Converter converter;
         private int activeTag;
 
         int ISimpleTimerConsumer.ActiveTag { get => activeTag; set => activeTag = value; }
@@ -28,16 +30,20 @@ namespace Assets.Scripts.Stuff
         private void Awake()
         {
             placeable = GetComponent<PlaceableSibling>();
+            converter = new Converter(placeable);
         }
 
         // Marker (i cerveny) si zabere klik. Mimo dosah nebo bez materialu zustava klik volny.
         public void UpdateAim(Character3 character, PlayerAction action)
         {
+            var ic = Game.Instance.InputController;
+            if (!OnCooldown && ic.TryAimTargetAction(converter, character, action))
+                return;
+
             var toKill = ListPool<Placeable>.Rent();
             var state = Evaluate(character, toKill, out var map, out var cell);
             toKill.Return();
 
-            var ic = Game.Instance.InputController;
             if (state == AimState.Free)
                 action.SetMarker(ActionKind.HandActivate, ic.CellMarkerGreen, map.CellToWorld(cell));
             else if (state == AimState.Blocked)
@@ -46,6 +52,15 @@ namespace Assets.Scripts.Stuff
 
         public void Activate(Character3 character)
         {
+            // Klik patri premene. Kdyz uz cil neplati, hlina se misto ni nestavi.
+            var ic = Game.Instance.InputController;
+            if (ic.Frame.PrimaryTarget is not null)
+            {
+                if (!OnCooldown && ic.TryDoTargetAction(converter, character))
+                    StartCooldown();
+                return;
+            }
+
             var toKill = ListPool<Placeable>.Rent();
             // Defenzivne: test se dela znovu pri aktivaci, nespolehame na posledni vysledek z UpdateAim.
             var state = Evaluate(character, toKill, out var map, out var cell);
