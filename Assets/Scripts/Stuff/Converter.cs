@@ -1,5 +1,6 @@
 using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
+using Assets.Scripts.Core.Inventory;
 using Assets.Scripts.Utils;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,6 +16,10 @@ namespace Assets.Scripts.Stuff
         private const float Reach = 1.5f;           // od handlu nastroje ke kurzoru, v XY
         private const float LadderRadius = 1.2f;    // od kurzoru ke stredu segmentu zebriku, v XY
         private const float ChainTolerance = 0.1f;  // o kolik smi segment zebriku uhnout z rady
+        private const int TrunksPerSegment = 2;     // cena dveri v kusech TreeTrunk
+
+        // Novy recept: hodnota tady, podminka v GetConversion, vetev v CanDo a Do.
+        private enum Conversion { None, LadderToDoor }
 
         private readonly Placeable tool;
         private readonly List<Placeable> ladder = new();    // vysledek CanDo pro Do, segmenty v poradi
@@ -25,22 +30,65 @@ namespace Assets.Scripts.Stuff
 
         bool ITargetAction.CanDo(Label target, Character3 character, PlayerAction action)
         {
-            return target.KsidGet.IsChildOfOrEq(Ksid.Ladder) && CanConvertLadder((Placeable)target, action);
+            switch (GetConversion(target))
+            {
+                case Conversion.LadderToDoor: return CanConvertLadder((Placeable)target, character, action);
+                default: return false;
+            }
         }
 
         bool ITargetAction.Do(Label target, Character3 character)
         {
+            switch (GetConversion(target))
+            {
+                case Conversion.LadderToDoor: return TryConvertLadder(character);
+                default: return false;
+            }
+        }
+
+        private static Conversion GetConversion(Label target)
+        {
+            if (target.KsidGet.IsChildOfOrEq(Ksid.Ladder))
+                return Conversion.LadderToDoor;
+            return Conversion.None;
+        }
+
+        // Zaplati material a energii, nebo ohlasi, co chybi, a nevezme nic.
+        private static bool TryPay(Character3 character, Label material, int count)
+        {
+            // Material prvni: cerveny obrys hlasi prave jeho nedostatek.
+            if (!HasMaterial(character, material, count))
+            {
+                character.Announce(Announcements.NotEnoughMaterial, AnnounceStyle.Warning);
+                return false;
+            }
             if (!character.Status.TryDo(EnergyAction.Convert))
             {
                 character.ReportNotEnoughEnergy();
                 return false;
             }
 
+            character.Inventory.TryConsume(material, count);
+            return true;
+        }
+
+        private static bool HasMaterial(Character3 character, Label material, int count)
+            => character.Inventory.CountConsumable(material) >= count;
+
+        private static Label DoorMaterial => Game.Instance.PrefabsStore.TreeTrunk;
+        private int DoorCost => ladder.Count * TrunksPerSegment;
+
+        private bool TryConvertLadder(Character3 character)
+        {
+            if (!TryPay(character, DoorMaterial, DoorCost))
+                return false;
+
             ConvertLadder();
             return true;
         }
 
-        private bool CanConvertLadder(Placeable target, PlayerAction action)
+        // Bez materialu si klik taky zabere, obrys je cerveny a Do ohlasi duvod.
+        private bool CanConvertLadder(Placeable target, Character3 character, PlayerAction action)
         {
             Vector2 cursor = action.GetMousePosOnZPlane(target.transform.position.z).XY();
             if ((cursor - tool.GetHoldHandle().position.XY()).sqrMagnitude > Reach * Reach)
@@ -48,7 +96,8 @@ namespace Assets.Scripts.Stuff
 
             FindLadder(target, cursor);
 
-            action.SetOutline(ActionKind.HandActivate, OutlineColors.Allowed, ActionTexts.ConvertToDoor);
+            var color = HasMaterial(character, DoorMaterial, DoorCost) ? OutlineColors.Allowed : OutlineColors.Blocked;
+            action.SetOutline(ActionKind.HandActivate, color, ActionTexts.ConvertToDoor);
             foreach (var segment in ladder)
                 action.AddOutlined(segment);
             return true;

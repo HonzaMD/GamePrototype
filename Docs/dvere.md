@@ -15,7 +15,7 @@ Dveře jsou řada `DoorSegment` (jako žebřík), propojená SP jointy a obousm�
 - Collider segmentu má hloubku 0,44, aby mezi rovinami zbyla mezera 0,06. `SpConnectionFinder` spojuje objekty do 0,05, s hloubkou 0,45 by o spojení obojích dveří rozhodovalo zaokrouhlení.
 
 ## Přestavba ze žebříku (`Stuff/Converter.cs`)
-- `DirtBuilder` v ruce, kurzor na žebříku (`Ksid.Convertable`) do 1,5 m od držadla. Převede se souvislá řada segmentů se středem do 1,2 m od kurzoru. Stojí energii (`EnergyAction.Convert`). Delší žebřík se převádí po částech, každá část jsou samostatné dveře.
+- `DirtBuilder` v ruce, kurzor na žebříku (`Ksid.Convertable`) do 1,5 m od držadla. Převede se souvislá řada segmentů se středem do 1,2 m od kurzoru. Stojí energii (`EnergyAction.Convert`) a 2 `TreeTrunk` za segment. Když materiál nestačí na celou řadu, obrys je červený a klik jen ohlásí `NotEnoughMaterial`. Delší žebřík se převádí po částech, každá část jsou samostatné dveře.
 - Řada se hledá po jointech, soused navíc musí navazovat v ose (joint spojuje i žebříky vedle sebe).
 - Napojení dělá `SpConnectionFinder`: `SaveJoints` před zabitím uloží pevné spoje žebříku se `SpNode`, `TryConnect` je na dveřích obnoví a přidá okolní statickou fyziku stejně jako u nového žebříku. `DeepGlue` se nehodí: lepí i volné objekty, zesiluje spoje a mohl by vynechat spoj mezi segmenty.
 - Převést jde i volný žebřík. Když se dveře chytí, přejde do SP i zbytek žebříku, který na nich drží. Když ne, zůstanou na RB a nejdou otevřít.
