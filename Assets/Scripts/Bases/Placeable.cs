@@ -385,6 +385,7 @@ public class Placeable : Label, ILevelPlaceabe
             GetComponentsInChildren(placeables);
             foreach (var p in placeables)
                 p.Tag = tag;
+            placeables.Return();
         }
         else
         {

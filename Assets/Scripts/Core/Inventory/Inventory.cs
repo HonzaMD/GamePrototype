@@ -31,7 +31,8 @@ namespace Assets.Scripts.Core.Inventory
 
         private readonly Slot[] quickAccess = new Slot[10];
         private readonly SpanList<Slot> slots = new();
-        private readonly List<Inventory> links = new();
+        private readonly List<Inventory> links = new();         // meni se jen pres SetLinks, ClearLinks a Unlink
+        private readonly List<Inventory> linkedFrom = new();    // opacny smer: kdo ma me v links
         private readonly Dictionary<Label, int> keyToSlot = new();
         private float mass;
         private Slot dummySlot;
@@ -69,9 +70,15 @@ namespace Assets.Scripts.Core.Inventory
 
         public Inventory()
         {
+            ResetQuickAccess();
+        }
+
+        // Prazdny quick slot musi znat svuj Index, podle nej se kresli v HUD.
+        private void ResetQuickAccess()
+        {
             for (int f = 0; f < quickAccess.Length; f++)
             {
-                quickAccess[f].Index = f - quickAccess.Length;
+                quickAccess[f] = new() { Index = f - quickAccess.Length };
             }
         }
 
@@ -90,13 +97,15 @@ namespace Assets.Scripts.Core.Inventory
 
         public void Clear()
         {
+            Unlink();
+            ClearLinks();
+
             RemoveObjActive();
             ClearSlots(quickAccess.AsSpan());
-            quickAccess.AsSpan().Clear();
+            ResetQuickAccess();
             ClearSlots(slots.AsSpan());
             slots.Clear();
 
-            links.Clear();
             keyToSlot.Clear();
             mass = 0f;
             activeObj = null;
@@ -476,6 +485,16 @@ namespace Assets.Scripts.Core.Inventory
             return ref slot;
         }
 
+        // DesiredCount se zapisuje jen tudy: prazdny slot se uvolni a HUD se obnovi. Kusy nepresouva, to dela Balance.
+        internal void SetDesiredCount(Label key, int count)
+        {
+            if (count == 0 && !keyToSlot.ContainsKey(key))
+                return;
+            ref var slot = ref FindOrCreateSlot(key);
+            slot.DesiredCount = count;
+            TryFreeAndNotify(ref slot);
+        }
+
         // Kolik kusu daneho typu je k dispozici napric linkovanymi inventari.
         // Z vlastniho inventare bereme az do nuly, z linku jen prebytek nad jejich DesiredCount
         // (stejna semantika jako RemoveUnneeded pri auto-doplnovani).
@@ -509,7 +528,8 @@ namespace Assets.Scripts.Core.Inventory
                 int take = Math.Min(available, count);
                 if (take > 0)
                 {
-                    inv.RemoveObj(slot.Index, take);
+                    Debug.Assert(!slot.IsLiveObj, "Zivy objekt neumim spotrebovat, musel by se zabit");
+                    inv.MoveItems(ref slot, -take);     // ne RemoveObj - ten by vzal i aktivni kus z ruky
                     count -= take;
                 }
             }
@@ -677,12 +697,31 @@ namespace Assets.Scripts.Core.Inventory
             ExpandLinks(linkArrOld);
             if (LinksChanged(linkArrNew, linkArrOld))
             {
-                CompactLinks(linkArrNew);
-                if (visualizer != null && visualizerRow == 0)
-                    visualizer.LinksChanged();
+                SetLinks(linkArrNew);
+                RefreshLinksInHud();
                 if (links.Count > 1)
                     BalanceAll();
             }
+        }
+
+        /// <summary>
+        /// Hned odebere tento inventar z links vsech ostatnich (InventorySearcher by to opravil az do sekundy).
+        /// Vlastni links nemeni.
+        /// </summary>
+        internal void Unlink()
+        {
+            foreach (var inv in linkedFrom)
+            {
+                inv.links.Remove(this);
+                inv.RefreshLinksInHud();
+            }
+            linkedFrom.Clear();
+        }
+
+        private void RefreshLinksInHud()
+        {
+            if (visualizer != null && visualizerRow == 0)
+                visualizer.LinksChanged();
         }
 
         private void BalanceAll()
@@ -696,15 +735,25 @@ namespace Assets.Scripts.Core.Inventory
         }
 
 
-        private void CompactLinks(Inventory[] linkArrNew)
+        private void SetLinks(Inventory[] linkArrNew)
         {
-            links.Clear();
+            ClearLinks();
             links.Add(this);
             foreach (var link in linkArrNew)
             {
                 if (link != null)
+                {
                     links.Add(link);
+                    link.linkedFrom.Add(this);
+                }
             }
+        }
+
+        private void ClearLinks()
+        {
+            foreach (var link in links)
+                link.linkedFrom.Remove(this);   // links[0] jsem ja sam, ten v linkedFrom neni
+            links.Clear();
         }
 
         private void ExpandLinks(Inventory[] linkArrOld)

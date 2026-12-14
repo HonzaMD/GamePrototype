@@ -378,6 +378,7 @@ public abstract class Label : MonoBehaviour
     {
         var connectables = ListPool<IConnectable>.Rent();
         ParentForConnections.GetComponentsInLevel1Children(connectables);
+        bool ret = true;
         foreach (var c in connectables)
         {
             if (c.Type == ConnectableType.Off)
@@ -387,9 +388,13 @@ public abstract class Label : MonoBehaviour
                 continue;
 
             if (c.Type != ConnectableType.OwnedByInventory || inventory.ActiveObj != this)
-                return false;
+            {
+                ret = false;
+                break;
+            }
         }
-        return true;
+        connectables.Return();
+        return ret;
     }
 
     public void DisconnectBrokenRbJoints()

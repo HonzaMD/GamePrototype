@@ -1,4 +1,5 @@
-﻿using Assets.Scripts.Core.Inventory;
+﻿using Assets.Scripts.Core;
+using Assets.Scripts.Core.Inventory;
 using Assets.Scripts.Map.CellSims;
 using Assets.Scripts.Utils;
 using System;
@@ -49,6 +50,7 @@ namespace Assets.Scripts.Bases
         public override void Cleanup(bool goesToInventory)
         {
             base.Cleanup(goesToInventory);
+            UnlinkInventory();
             var cleanups = ListPool<IHasCleanup>.Rent();
             GetComponents(cleanups);
             foreach (var c in cleanups)
@@ -58,6 +60,15 @@ namespace Assets.Scripts.Bases
             if (rb)
                 rb.Cleanup();
             isInInventory = goesToInventory;
+        }
+
+        // Centralne, at na to majitele inventaru nemusi myslet. InventorySearcher hleda podle stejneho Ksid,
+        // takze co jde nalinkovat, to se tady pri odchodu z mapy i odlinkuje. Musi byt pred Cleanup komponent,
+        // ty uz inventar zahazuji.
+        private void UnlinkInventory()
+        {
+            if (KsidGet.IsChildOfOrEq(Ksid.HasInventory) && TryGetComponent(out IHasInventory owner) && owner.Inventory)
+                owner.Inventory.Unlink();
         }
 
         protected override void AfterMapPlaced(Map.Map map, bool goesFromInventory)

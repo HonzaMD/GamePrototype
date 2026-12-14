@@ -61,7 +61,7 @@
                 <ui:Button text="Zrychli čas" name="FastModeButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
                 <ui:Button text="Pauza" name="PauseButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
             </ui:VisualElement>
-            <ui:VisualElement name="StatusRow" style="flex-direction: row-reverse; justify-content: flex-end; padding-top: 4px; padding-left: 4px;" />
+            <ui:VisualElement name="StatusRow" style="flex-direction: row-reverse; align-self: flex-start; justify-content: flex-end; padding-top: 4px; padding-left: 4px;" />
         </ui:VisualElement>
         <ui:VisualElement name="AnnouncerArea" picking-mode="Ignore" style="flex-grow: 1; justify-content: center; align-items: center;">
             <ui:Label name="AnnouncerLabel" picking-mode="Ignore" class="Announcer" />

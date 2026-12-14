@@ -28,17 +28,39 @@ namespace Assets.Scripts.Core.Inventory
         private readonly VisualElement itemDragElement;
         private readonly ScrollView scrollView;
         private readonly UiLabel itemDragNum;
-        private int rowCount, prevRowCount;
+        private int rowCount;
+        private int shownRowCount;      // kolik radku maji sloupce ted; rowCount dozene ChangeVisibleRows, skryty inventar az pri otevreni
         private int selectedSlot = -1;
         private bool dirty;
         public bool Visible { get; set; }
 
-        public Label SelectedKey => selectedSlot != -1 ? slots[selectedSlot].Key : null;
+        // Skryty panel ani sloupec nemusi poslat MouseLeave, selectedSlot pak zustane nastaveny.
+        public Label SelectedKey => Visible && selectedSlot != -1 && slots[selectedSlot].Visible ? slots[selectedSlot].Key : null;
+
+        // Prvky jedne bunky sloupce (cellFrame v InventoryColumn.uxml). Hledaji se jen jednou, pri vytvoreni sloupce.
+        private readonly struct CellView
+        {
+            public readonly VisualElement Frame;
+            public readonly VisualElement Content;      // obrazek a pocet, skryty kdyz vec v inventari neni
+            public readonly VisualElement Image;
+            public readonly UiLabel Num;
+            public readonly UiLabel ReqNum;
+
+            public CellView(VisualElement frame)
+            {
+                Frame = frame;
+                Content = frame.Q("cell");
+                Image = frame.Q(className: "InventoryImage");
+                Num = frame.Q<UiLabel>(className: "InventoryNum");
+                ReqNum = frame.Q<UiLabel>(className: "InventoryReqNum");
+            }
+        }
 
         private struct Slot
         {
             public readonly Label Key;
             public readonly VisualElement Column;
+            public readonly CellView[] Cells;           // index = radek
             public readonly int IconOrder;
             public int activeRows;
             public bool Visible;
@@ -52,8 +74,19 @@ namespace Assets.Scripts.Core.Inventory
                 Key = key;
                 Column = column;
                 IconOrder = iconOrder;
-                Visible = true;
+                Visible = false;
                 activeRows = 0;
+
+                var frames = column.ElementAt(0);
+                Cells = new CellView[frames.childCount];
+                for (int row = 0; row < Cells.Length; row++)
+                    Cells[row] = new CellView(frames.ElementAt(row));
+            }
+
+            public readonly void ShowRows(int rowCount)
+            {
+                for (int row = 0; row < Cells.Length; row++)
+                    Cells[row].Frame.style.display = row < rowCount ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
 
@@ -164,11 +197,11 @@ namespace Assets.Scripts.Core.Inventory
             ref Slot slot = ref GetSlot(key);
             bool active = slot.IsRowActive(row);
             slot.ActivateRow(row);
-            var cell = slot.Column.ElementAt(0).ElementAt(row);
-            cell.Q<UiLabel>(className: "InventoryReqNum").text = NumberToString.Convert(desiredCount);
-            cell.Q<UiLabel>(className: "InventoryNum").text = NumberToString.Convert(count);
+            ref readonly var cell = ref slot.Cells[row];
+            cell.ReqNum.text = NumberToString.Convert(desiredCount);
+            cell.Num.text = NumberToString.Convert(count);
             if (!active)
-                cell.Q("cell").style.visibility = Visibility.Visible;
+                cell.Content.style.visibility = Visibility.Visible;
             TryShowColumn(ref slot);
         }
 
@@ -214,9 +247,9 @@ namespace Assets.Scripts.Core.Inventory
             if (active)
             {
                 slot.DeactivateRow(row);
-                var cell = slot.Column.ElementAt(0).ElementAt(row);
-                cell.Q<UiLabel>(className: "InventoryReqNum").text = "0";
-                cell.Q("cell").style.visibility = Visibility.Hidden;
+                ref readonly var cell = ref slot.Cells[row];
+                cell.ReqNum.text = "0";
+                cell.Content.style.visibility = Visibility.Hidden;
             }
         }
 
@@ -229,18 +262,23 @@ namespace Assets.Scripts.Core.Inventory
             else
             {
                 keyToSlot.Add(key, slots.Count);
+                var settings = key.GetSettings();
+                int iconOrder = settings.IconOrder;
+                if (iconOrder == 0)
+                    iconOrder = int.MaxValue;   // nezadane poradi patri na konec
+
                 VisualElement col = columnAsset.Instantiate();
-                VisualElement col2 = col.ElementAt(0);
-                for (int f = 0; f < col2.childCount; f++)
+                col.style.display = DisplayStyle.None;      // ukaze ho az TryShowColumn, kdyz projde filtrem
+                var slot = new Slot(key, col, iconOrder);
+                slot.ShowRows(shownRowCount);
+                foreach (ref readonly var cell in slot.Cells.AsSpan())
                 {
-                    var cell = col2.ElementAt(f);
-                    cell.style.display = f < rowCount ? DisplayStyle.Flex : DisplayStyle.None;
-                    cell.Q(className: "InventoryImage").style.backgroundImage = new StyleBackground(key.GetSettings().Icon);
-                    cell.Q("cell").style.visibility = Visibility.Hidden;
+                    cell.Image.style.backgroundImage = new StyleBackground(settings.Icon);
+                    cell.Content.style.visibility = Visibility.Hidden;
                 }
+
                 columnToSlot.Add(col, slots.Count);
-                int iconOrder = key.GetSettings().IconOrder;
-                slots.Add(new Slot(key, col, iconOrder));
+                slots.Add(slot);
                 InsertToPanel(col, iconOrder);
                 return ref slots[^1];
             }
@@ -248,26 +286,10 @@ namespace Assets.Scripts.Core.Inventory
 
         private void InsertToPanel(VisualElement col, int iconOrder)
         {
-            if (iconOrder == 0)
-            {
-                inventoryPanel.Add(col);
-            }
-            else
-            {
-                for (int index = 0; ; index++)
-                {
-                    if (index >= inventoryPanel.childCount)
-                    {
-                        inventoryPanel.Add(col);
-                        return;
-                    }
-                    else if (slots[columnToSlot[inventoryPanel.ElementAt(index)]].IconOrder > iconOrder)
-                    {
-                        inventoryPanel.Insert(index, col);
-                        return;
-                    }
-                }
-            }
+            int index = 0;
+            while (index < inventoryPanel.childCount && slots[columnToSlot[inventoryPanel.ElementAt(index)]].IconOrder <= iconOrder)
+                index++;
+            inventoryPanel.Insert(index, col);
         }
 
         internal void Setup(Inventory inventory)
@@ -316,20 +338,12 @@ namespace Assets.Scripts.Core.Inventory
 
         private void ChangeVisibleRows()
         {
-            if (prevRowCount != rowCount)
+            if (shownRowCount != rowCount)
             {
-                for (int index = 0; index < inventoryPanel.childCount; index++)
-                {
-                    var col = inventoryPanel.ElementAt(index);
-                    var col2 = col.ElementAt(0);
-                    for (int f = 0; f < col2.childCount; f++)
-                    {
-                        var cell = col2.ElementAt(f);
-                        cell.style.display = f < rowCount ? DisplayStyle.Flex : DisplayStyle.None;
-                    }
-                }
+                foreach (ref var slot in slots.AsSpan())
+                    slot.ShowRows(rowCount);
 
-                prevRowCount = rowCount;
+                shownRowCount = rowCount;
             }
         }
 
@@ -462,8 +476,7 @@ namespace Assets.Scripts.Core.Inventory
                 {
                     int newNum = ComputeNewNum(evt);
                     target.text = NumberToString.Convert(newNum);
-                    ref var slot = ref inventory.FindOrCreateSlot(key);
-                    slot.DesiredCount = newNum;
+                    inventory.SetDesiredCount(key, newNum);
                     evt.currentTarget.ReleaseMouse();
                     mainInventory?.Balance(key);
                 }

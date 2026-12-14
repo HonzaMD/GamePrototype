@@ -40,6 +40,7 @@ namespace Assets.Scripts.Core.Inventory
         private Label[] quickSlotKeys = new Label[10];
         private bool inventoryHovered;
         private bool actionButtonsHovered;
+        private bool statusRowHovered;
         private const string StatusEntrySelectedClass = "StatusEntrySelected";
         private VisualElement statusRow;
         private bool statusRowDirty;
@@ -47,7 +48,7 @@ namespace Assets.Scripts.Core.Inventory
 
         public Announcer Announcer { get; private set; }
         public Label SelectedInventoryKey => inventoryVisualizer.SelectedKey;
-        public bool GuiInFocus => inventoryHovered || actionButtonsHovered;
+        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered;
 
         private void OnEnable()
         {
@@ -90,6 +91,14 @@ namespace Assets.Scripts.Core.Inventory
             inventoryWindow.RegisterCallback<MouseLeaveEvent>(evt => inventoryHovered = false);
             actionButtons.RegisterCallback<MouseEnterEvent>(evt => actionButtonsHovered = true);
             actionButtons.RegisterCallback<MouseLeaveEvent>(evt => actionButtonsHovered = false);
+            // StatusRow musi byt jen tak siroky jako obsah (align-self v UXML), jinak by blokoval kliky pres celou sirku
+            statusRow.RegisterCallback<MouseEnterEvent>(evt => statusRowHovered = true);
+            statusRow.RegisterCallback<MouseLeaveEvent>(evt => statusRowHovered = false);
+        }
+
+        private void OnDisable()
+        {
+            Application.logMessageReceived -= Application_logMessageReceived;
         }
 
         private void DisableFocus(VisualElement rootVisualElement)
@@ -409,6 +418,7 @@ namespace Assets.Scripts.Core.Inventory
             private readonly UiLabel label;
             private readonly List<VisualElement> segments = new();
             private readonly List<VisualElement> fills = new();
+            private readonly List<int> shownFills = new();
             private int shownSegments;
             private int shownValue = int.MinValue;
 
@@ -455,13 +465,32 @@ namespace Assets.Scripts.Core.Inventory
                     root.Insert(segments.Count, segment); // tooltip zustava posledni, kresli se navrch
                     segments.Add(segment);
                     fills.Add(fill);
+                    shownFills.Add(-1);
                 }
                 for (int i = 0; i < segments.Count; i++)
                     segments[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
                 shownSegments = count;
             }
 
-            private void SetFill(int index, float fraction) => fills[index].style.height = Length.Percent(Mathf.Clamp01(fraction) * 100f);
+            // Hodnoty se meni kazdy snimek a kazdy zapis vysky vyvola layout, proto jen po celych pixelech.
+            private void SetFill(int index, float fraction)
+            {
+                fraction = Mathf.Clamp01(fraction);
+                float barHeight = root.layout.height;
+                if (!(barHeight > 0))       // pred prvnim layoutem neni vyska znama (0 nebo NaN)
+                {
+                    shownFills[index] = -1;
+                    fills[index].style.height = Length.Percent(fraction * 100f);
+                    return;
+                }
+
+                int fill = Mathf.RoundToInt(fraction * barHeight);
+                if (fill != shownFills[index])
+                {
+                    shownFills[index] = fill;
+                    fills[index].style.height = fill;
+                }
+            }
 
             private void SetLabel(float value)
             {
