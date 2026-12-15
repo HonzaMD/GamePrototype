@@ -200,6 +200,7 @@ namespace Assets.Scripts.Core.Inventory
             inventoryPanel.RegisterCallback<MouseUpEvent>(OnMouseUp, TrickleDown.TrickleDown);
             inventoryPanel.RegisterCallback<MouseDownEvent>(OnMouseDown);
             inventoryPanel.RegisterCallback<MouseMoveEvent>(OnMouseMove);
+            inventoryPanel.RegisterCallback<WheelEvent>(OnWheel);
 
             invNamesPanel.Query<Button>("fillDrag").ForEach(b => InitBulkDragButton(b, PasteMode.Fill));
             invNamesPanel.Query<Button>("overFillDrag").ForEach(b => InitBulkDragButton(b, PasteMode.Overflow));
@@ -406,7 +407,7 @@ namespace Assets.Scripts.Core.Inventory
 
         private void OnMouseDown(MouseDownEvent evt)
         {
-            if (evt.button != 0)
+            if (evt.button != 0 || itemDragDropManipulator.Down())
                 return;
 
             var target = evt.target as VisualElement;
@@ -418,12 +419,27 @@ namespace Assets.Scripts.Core.Inventory
             {
                 if (target.parent?.name == "cell" && selectedSlot != -1)
                 {
-                    itemDragDropManipulator.Start(evt, target.parent, this);
+                    bool setCount = target.ClassListContains("InventoryNum");   // tah za cislo nastavuje pocet
+                    itemDragDropManipulator.Start(evt, target.parent, this, setCount);
                 }
 
-                scrollManipulator.Start(evt, !itemDragDropManipulator.Enabled, this);
+                if (!itemDragDropManipulator.IsSettingCount)
+                    scrollManipulator.Start(evt, !itemDragDropManipulator.Enabled, this);
             }
         }
+
+        // Kolecko behem tahu meni pocet (ItemDragWheel) - ScrollView nesmi posouvat sloupce.
+        private void OnWheel(WheelEvent evt)
+        {
+            if (itemDragDropManipulator.WheelActive)
+                evt.StopPropagation();
+        }
+
+        // Vola Hud z Input - WheelEvent nad svetem do inventare nedojde.
+        public void ItemDragWheel(int dir, bool shift) => itemDragDropManipulator.Wheel(dir, shift);
+
+        // Tazena vec (i Sticky bez stisknuteho tlacitka) - klik do sveta patri inventari, ne hre.
+        public bool ItemDragActive => itemDragDropManipulator.Enabled;
 
         private void OnMouseUp(MouseUpEvent evt)
         {
@@ -589,102 +605,235 @@ namespace Assets.Scripts.Core.Inventory
             }
         }
 
+        /// <summary>
+        /// Tazeni veci do jineho radku nebo mimo HUD do sveta (zahodi primarni inventar). Tri faze:
+        /// Drag - tah se stisknutym tlacitkem, pusteni presouva;
+        /// SetCount - tah za cislo poctu v bunce nastavuje limit, pusteni prepne do Sticky;
+        /// Sticky - vec se vozi bez stisknuteho tlacitka, klik (az pusteni) presouva, klik mimo platny cil jen rusi.
+        /// Kolecko v Drag a Sticky meni limit po 1 (Shift po 10). Limit plati jen pro tento presun.
+        /// Nad max skoci limit na 1.
+        /// </summary>
         private class ItemDragDropManipulator
         {
-            private bool enabled;
+            private enum Phase { None, Drag, SetCount, Sticky }
+
+            private const float ClickDistanceSqr = 50;     // mensi posun mysi je klik, ne tah
+
+            private Phase phase;
             private Inventory inventory;
             private Label key;
             private VisualElement captured;
             private InventoryVisualizer visualizer;
             private bool selectItem;
             private Vector2 mouseStartPos;
+            private int limit;              // 0 = neni, plati default (radek max, svet 1)
+            private int setCountStart;      // SetCount: limit v miste setCountPos
+            private Vector2 setCountPos;
+            private Vector2 lastMousePos;
+            private int setCountMax;
+            private UiLabel setCountLabel;  // cislo v bunce, behem SetCount ukazuje limit
+            private bool stickyPressed;
 
-            public bool Enabled => enabled;
+            public bool Enabled => phase != Phase.None;
+            public bool IsSettingCount => phase == Phase.SetCount;
 
-            public void Start(MouseDownEvent evt, VisualElement target, InventoryVisualizer visualizer)
+            public void Start(MouseDownEvent evt, VisualElement cell, InventoryVisualizer visualizer, bool setCount)
             {
-                int row = target.parent.parent.hierarchy.IndexOf(target.parent);
+                int row = cell.parent.parent.hierarchy.IndexOf(cell.parent);
                 this.visualizer = visualizer;
                 inventory = visualizer.inventories[row];
                 key = visualizer.SelectedKey;
                 ref var slot = ref inventory.FindSlot(key);
-                if (slot.Count > 0)     // vcetne kusu v ruce: klik ho vraci, pretahnout ho CanPaste nedovoli
+                if (slot.Count <= 0)     // vcetne kusu v ruce: klik ho vraci, pretahnout ho CanPaste nedovoli
+                    return;
+
+                selectItem = true;
+                limit = 0;
+                mouseStartPos = evt.mousePosition;
+                evt.currentTarget.CaptureMouse();
+                captured = evt.currentTarget as VisualElement;
+                if (setCount && slot.CountInside > 0)
                 {
-                    enabled = true;
-                    selectItem = true;
-                    mouseStartPos = evt.mousePosition;
-                    evt.currentTarget.CaptureMouse();
-                    captured = evt.currentTarget as VisualElement;
-                    visualizer.itemDragElement.style.backgroundImage = new StyleBackground(key.GetSettings().Icon);
-                    Continue(evt.mousePosition);
+                    phase = Phase.SetCount;
+                    setCountLabel = evt.target as UiLabel;
+                    setCountMax = slot.CountInside;
+                    setCountStart = setCountMax;
+                    setCountPos = evt.mousePosition;
+                    limit = setCountMax;
                 }
+                else
+                {
+                    StartDrag(Phase.Drag, evt.mousePosition);
+                }
+            }
+
+            private void StartDrag(Phase dragPhase, Vector2 mousePosition)
+            {
+                phase = dragPhase;
+                visualizer.itemDragElement.style.backgroundImage = new StyleBackground(key.GetSettings().Icon);
+                Continue(mousePosition);
             }
 
             public void Continue(MouseMoveEvent evt)
             {
-                if (enabled)
-                {
+                if (Enabled)
                     Continue(evt.mousePosition);
-                }
             }
 
             private void Continue(Vector2 mousePosition)
             {
-                if ((mouseStartPos - mousePosition).sqrMagnitude > 50)
+                lastMousePos = mousePosition;
+                if ((mouseStartPos - mousePosition).sqrMagnitude > ClickDistanceSqr)
                     selectItem = false;
+                if (phase == Phase.SetCount)
+                {
+                    UpdateSetCount(mousePosition);
+                    return;
+                }
                 visualizer.itemDragElement.transform.position = mousePosition;
-                int moveCount = CountMove(mousePosition, out _, out _);
+                int moveCount = CountMove(mousePosition, out _, out _, out _);
                 SetBorderColor(visualizer.itemDragElement, moveCount > 0 ? dropAllowedColor : dropBlockedColor);
                 visualizer.itemDragNum.text = NumberToString.Convert(moveCount);
             }
 
+            // Stejna krivka jako ReqNumManipulator. Pretece-li max (nebo podtece 1), pokracuje od 1 (od max) v miste mysi.
+            private void UpdateSetCount(Vector2 mousePosition)
+            {
+                Vector2 delta = mousePosition - setCountPos;
+                float d2 = MathF.Abs(delta.x) >= MathF.Abs(delta.y) ? delta.x : -delta.y;
+                int num = (int)(Mathf.Pow(1.02f, d2) * (setCountStart + 10) - 10);
+                if (num > setCountMax || num < 1)
+                {
+                    num = WrapLimit(num, setCountMax);
+                    setCountPos = mousePosition;
+                    setCountStart = num;
+                }
+                if (num != limit)
+                    selectItem = false;     // jednou zmenene cislo = vzdy tah, ne klik
+                limit = num;
+                setCountLabel.text = NumberToString.Convert(limit);
+            }
+
+            private static int WrapLimit(int num, int max) => num > max ? 1 : num < 1 ? max : num;
+
+            public bool WheelActive => phase == Phase.Drag || phase == Phase.Sticky;
+
+            // dir +1 = nahoru. Jen nad platnym cilem - jinak by se menil limit, ktery neni videt.
+            public void Wheel(int dir, bool shift)
+            {
+                if (!WheelActive)
+                    return;
+                int shown = CountMove(lastMousePos, out _, out _, out int max);
+                if (max <= 0)
+                    return;
+                limit = WrapLimit(shown + dir * (shift ? 10 : 1), max);
+                Continue(lastMousePos);
+            }
+
             // Kolik kusu by pusteni presunulo: do radku inventare, nebo mimo HUD do sveta (zahodi primarni inventar).
-            private int CountMove(Vector2 mousePosition, out Inventory target, out bool toWorld)
+            // max = kolik by slo bez limitu.
+            private int CountMove(Vector2 mousePosition, out Inventory target, out bool toWorld, out int max)
             {
                 target = visualizer.GetInventoryUnderMouse(mousePosition);
                 toWorld = target == null && visualizer.primaryInventory != null && visualizer.IsOverWorld(mousePosition);
                 if (target != null)
-                    return target.CanPaste(inventory, key);
-                return toWorld ? visualizer.primaryInventory.CanDrop(inventory, key) : 0;
+                {
+                    max = target.CanPaste(inventory, key);
+                    return limit > 0 ? Mathf.Min(limit, max) : max;
+                }
+                if (toWorld)
+                {
+                    max = visualizer.primaryInventory.CanDrop(inventory, key);
+                    return Mathf.Min(limit > 0 ? limit : 1, max);
+                }
+                max = 0;
+                return 0;
+            }
+
+            // True = mys patri manipulatoru (Sticky ceka na pusteni), dalsi zpracovani se preskoci.
+            public bool Down()
+            {
+                if (phase != Phase.Sticky)
+                    return false;
+                stickyPressed = true;
+                return true;
             }
 
             internal void Done(MouseUpEvent evt)
             {
-                if (enabled)
+                switch (phase)
                 {
-                    CountMove(evt.mousePosition, out var inventory2, out bool toWorld);
-                    if (inventory2 != null && inventory != inventory2)
-                    {
-                        inventory2.TryPaste(inventory, key);
-                    }
-                    else if (toWorld)
-                    {
-                        visualizer.primaryInventory.QueueDrop(inventory, key);
-                    }
-                    else if (selectItem && Game.Instance.InputController.Character)
-                    {
-                        Game.Instance.InputController.RequestInventoryAccess(key);
-                    }
-                    Cleanup();
+                    case Phase.SetCount:
+                        setCountLabel.text = NumberToString.Convert(inventory.FindSlot(key).CountInside);
+                        if (selectItem)
+                        {
+                            RequestAccess();    // jen klik na cislo - jako klik na bunku
+                            Cleanup();
+                        }
+                        else
+                        {
+                            stickyPressed = false;
+                            StartDrag(Phase.Sticky, evt.mousePosition);
+                        }
+                        break;
+                    case Phase.Sticky:
+                        if (stickyPressed)
+                        {
+                            Move(evt.mousePosition);
+                            Cleanup();
+                        }
+                        break;
+                    case Phase.Drag:
+                        if (!Move(evt.mousePosition) && selectItem)
+                            RequestAccess();
+                        Cleanup();
+                        break;
                 }
+            }
+
+            // Presune na cil pod mysi. False = nebyl platny cil.
+            private bool Move(Vector2 mousePosition)
+            {
+                int count = CountMove(mousePosition, out var target, out bool toWorld, out _);
+                if (target != null && target != inventory)
+                {
+                    target.TryPaste(inventory, key, PasteMode.All, count);
+                    return true;
+                }
+                if (toWorld)
+                {
+                    visualizer.primaryInventory.QueueDrop(inventory, key, count);
+                    return true;
+                }
+                return false;
+            }
+
+            private void RequestAccess()
+            {
+                if (Game.Instance.InputController.Character)
+                    Game.Instance.InputController.RequestInventoryAccess(key);
             }
 
             public void Cancel()
             {
-                if (enabled)
+                if (phase == Phase.SetCount)
+                    setCountLabel.text = NumberToString.Convert(inventory.FindSlot(key).CountInside);
+                if (Enabled)
                     Cleanup();
             }
 
             internal void ConcelIf(Inventory inventory)
             {
-                if (enabled && this.inventory == inventory)
+                if (Enabled && this.inventory == inventory)
                     Cancel();
             }
 
             private void Cleanup()
             {
                 captured.ReleaseMouse();
-                enabled = false;
+                phase = Phase.None;
+                limit = 0;
+                setCountLabel = null;
                 visualizer.itemDragElement.transform.position = Vector3.left * 500;
             }
         }

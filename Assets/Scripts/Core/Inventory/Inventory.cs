@@ -30,7 +30,6 @@ namespace Assets.Scripts.Core.Inventory
         public Sprite Icon { get; private set; }
 
         private const float BalancePeriod = 4f;     // periodicky BalanceAll z TryUpdateLinks nejdriv po teto dobe od posledniho
-        private const int MaxDropCount = 5;         // kolik kusu zahodi jedno pretazeni mimo inventar
 
         private readonly Slot[] quickAccess = new Slot[10];
         private readonly SpanList<Slot> slots = new();
@@ -661,9 +660,9 @@ namespace Assets.Scripts.Core.Inventory
         }
 
 
-        internal void TryPaste(Inventory srcInventory, Label key, PasteMode mode = PasteMode.All)
+        internal void TryPaste(Inventory srcInventory, Label key, PasteMode mode = PasteMode.All, int maxCount = int.MaxValue)
         {
-            int moveCount = CanPaste(srcInventory, key, mode);
+            int moveCount = Math.Min(CanPaste(srcInventory, key, mode), maxCount);
             if (moveCount == 0)
                 return;
 
@@ -701,13 +700,13 @@ namespace Assets.Scripts.Core.Inventory
             if (srcInventory == null)
                 return 0;
             ref var srcSlot = ref srcInventory.FindSlot(key);
-            return Mathf.Min(PasteCount(ref srcSlot, 0, PasteMode.Overflow), MaxDropCount);
+            return PasteCount(ref srcSlot, 0, PasteMode.Overflow);
         }
 
-        // Prebytek ze zdroje (i ciziho, napr. truhly) si vezme tento inventar a zaradi ho na konec fronty k zahozeni.
-        internal void QueueDrop(Inventory srcInventory, Label key)
+        // Prebytek ze zdroje (i ciziho, napr. truhly), nejvys maxCount, si vezme tento inventar a zaradi ho na konec fronty k zahozeni.
+        internal void QueueDrop(Inventory srcInventory, Label key, int maxCount)
         {
-            int count = CanDrop(srcInventory, key);
+            int count = Math.Min(CanDrop(srcInventory, key), maxCount);
             if (count == 0)
                 return;
 

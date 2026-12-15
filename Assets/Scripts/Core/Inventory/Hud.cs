@@ -48,7 +48,7 @@ namespace Assets.Scripts.Core.Inventory
 
         public Announcer Announcer { get; private set; }
         public Label SelectedInventoryKey => inventoryVisualizer.SelectedKey;
-        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered;
+        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered || (inventoryVisualizer != null && inventoryVisualizer.ItemDragActive);
 
         private void OnEnable()
         {
@@ -130,6 +130,10 @@ namespace Assets.Scripts.Core.Inventory
 
         private void Update()
         {
+            float wheel = Input.mouseScrollDelta.y;
+            if (wheel != 0)
+                inventoryVisualizer.ItemDragWheel(wheel > 0 ? 1 : -1, Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+
             framesCount++;
             fpsTimeStamp += Time.unscaledDeltaTime;
             if (fpsTimeStamp > 1)
