@@ -29,12 +29,15 @@ namespace Assets.Scripts.Core.Inventory
         public string Name { get; private set; }
         public Sprite Icon { get; private set; }
 
+        private const float BalancePeriod = 4f;     // periodicky BalanceAll z TryUpdateLinks nejdriv po teto dobe od posledniho
+
         private readonly Slot[] quickAccess = new Slot[10];
         private readonly SpanList<Slot> slots = new();
         private readonly List<Inventory> links = new();         // meni se jen pres SetLinks, ClearLinks a Unlink
         private readonly List<Inventory> linkedFrom = new();    // opacny smer: kdo ma me v links
         private readonly Dictionary<Label, int> keyToSlot = new();
         private float mass;
+        private float lastBalanceTime;
         private Slot dummySlot;
         private Label activeObj;
         private int activeSlot;
@@ -654,9 +657,9 @@ namespace Assets.Scripts.Core.Inventory
         }
 
 
-        internal void TryPaste(Inventory srcInventory, Label key)
+        internal void TryPaste(Inventory srcInventory, Label key, PasteMode mode = PasteMode.All)
         {
-            int moveCount = CanPaste(srcInventory, key);
+            int moveCount = CanPaste(srcInventory, key, mode);
             if (moveCount == 0)
                 return;
 
@@ -666,7 +669,8 @@ namespace Assets.Scripts.Core.Inventory
             MoveItems(ref destSlot, moveCount);
         }
 
-        internal int CanPaste(Inventory srcInventory, Label key)
+        // Kolik kusu by se sem presunulo. Kus v ruce zustava zdroji.
+        internal int CanPaste(Inventory srcInventory, Label key, PasteMode mode = PasteMode.All)
         {
             if (srcInventory == null || srcInventory == this)
                 return 0;
@@ -674,22 +678,13 @@ namespace Assets.Scripts.Core.Inventory
             ref var srcSlot = ref srcInventory.FindSlot(key);
             if (srcSlot.CountInside <= 0)
                 return 0;
-            int freeCount = Mathf.Max(0, srcSlot.CountInside - srcSlot.DesiredCount);
 
-            ref var destSlot = ref FindSlot(key);
-            if (destSlot.Key != key)
-            {
-                return freeCount;
-            }
-
-            if (destSlot.DesiredCount > destSlot.Count)
-            {
-                return Mathf.Min(srcSlot.CountInside, destSlot.DesiredCount - destSlot.Count);
-            }
+            ref var destSlot = ref FindSlot(key);       // neznama vec = 0 kusu, 0 pozadavek
+            int missing = destSlot.DesiredCount - destSlot.Count;
+            if (missing > 0)
+                return (mode & PasteMode.Fill) != 0 ? Mathf.Min(srcSlot.CountInside, missing) : 0;
             else
-            {
-                return freeCount;
-            }
+                return (mode & PasteMode.Overflow) != 0 ? Mathf.Max(0, srcSlot.CountInside - srcSlot.DesiredCount) : 0;
         }
 
         internal void TryUpdateLinks(Inventory[] linkArrNew, Inventory[] linkArrOld)
@@ -701,6 +696,10 @@ namespace Assets.Scripts.Core.Inventory
                 RefreshLinksInHud();
                 if (links.Count > 1)
                     BalanceAll();
+            }
+            else if (links.Count > 1 && Time.time - lastBalanceTime >= BalancePeriod)
+            {
+                BalanceAll();
             }
         }
 
@@ -726,6 +725,7 @@ namespace Assets.Scripts.Core.Inventory
 
         private void BalanceAll()
         {
+            lastBalanceTime = Time.time;
             var keysList = ListPool<Label>.Rent();
             foreach (var key in keyToSlot.Keys) 
                 keysList.Add(key);
@@ -781,6 +781,15 @@ namespace Assets.Scripts.Core.Inventory
 
             return false;
         }
+    }
+
+    /// <summary>Co se smi presunout mezi inventari. Pro jednu vec plati vzdy nejvys jedna moznost.</summary>
+    [Flags]
+    internal enum PasteMode
+    {
+        Fill = 1,       // cili neco chybi do DesiredCount: dorovnat, i pod DesiredCount zdroje
+        Overflow = 2,   // cili nic nechybi: cely prebytek zdroje nad jeho DesiredCount
+        All = Fill | Overflow,
     }
 
     public enum InventoryType

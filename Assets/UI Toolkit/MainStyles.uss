@@ -157,7 +157,7 @@
 }
 
 .InvLeftButtonPanel {
-    width: 125px;
+    width: 163px;
 }
 
 .InventoryButtonFrame {
@@ -187,8 +187,54 @@
     width: 26px;
 }
 
+.BulkDragPanel {
+    flex-grow: 1;
+    align-self: stretch;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+/* pozadi jako prazdna bunka (.InventoryCellFrame), at se lisi od beznych tlacitek */
 .BulkDragButton {
-    width: 30px;
+    flex-grow: 1;
+    flex-basis: 0;
+    background-color: rgb(162, 180, 188);
+}
+
+.BulkDragButton:hover {
+    background-color: rgb(184, 200, 207);
+}
+
+/* kopie tlacitka u mysi; barvu obrysu nastavuje BulkDragManipulator */
+.BulkDragGhost {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    width: 74px;
+    height: 54px;
+    background-color: rgb(162, 180, 188);
+    border-top-width: 5px;
+    border-right-width: 5px;
+    border-bottom-width: 5px;
+    border-left-width: 5px;
+}
+
+.BulkDragGhost .InventoryNum {
+    bottom: -3px;
+    right: -4px;
+    padding-left: 3px;
+    padding-right: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.55);
 }
 
 RepeatButton {

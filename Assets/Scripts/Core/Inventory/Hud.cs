@@ -66,6 +66,7 @@ namespace Assets.Scripts.Core.Inventory
             inventoryWindow = doc.rootVisualElement.Q<VisualElement>("InventoryWindow");
             var scrollView = inventoryWindow.Q<ScrollView>();
             var itemDragElement = doc.rootVisualElement.Q<VisualElement>("itemDragElement");
+            var bulkDragElement = doc.rootVisualElement.Q<Button>("bulkDragElement");
             statusRow = doc.rootVisualElement.Q<VisualElement>("StatusRow");
             actionButtons = doc.rootVisualElement.Q<VisualElement>("ActionButtons");
             shitButton = actionButtons.Q<Button>("ShitButton");
@@ -83,7 +84,7 @@ namespace Assets.Scripts.Core.Inventory
 
             InitQuickSlots(quickSlots);
             inventoryWindow.style.display = DisplayStyle.None;
-            inventoryVisualizer = new InventoryVisualizer(inventory, inventoryWindow, ColumnTree, itemDragElement, scrollView);
+            inventoryVisualizer = new InventoryVisualizer(inventory, inventoryWindow, ColumnTree, itemDragElement, bulkDragElement, scrollView);
             Announcer = new Announcer(doc.rootVisualElement);
 
             Application.logMessageReceived += Application_logMessageReceived;

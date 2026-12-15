@@ -18,34 +18,30 @@
                         <ui:VisualElement name="InvNamesPanel" class="InvLeftButtonPanel" style="flex-shrink: 0;">
                             <ui:VisualElement class="InventoryButtonFrame">
                                 <ui:Button text="Petr" icon-image="project://database/Assets/Materials/Textures/InventoryItems.png?fileID=1934467857&amp;guid=a9320db951d9eef44baa5ac6e33a861e&amp;type=3#InventoryItems_4" name="nameButton" class="InventoryButton InventoryName" />
-                                <ui:VisualElement style="justify-content: space-between; flex-grow: 1; align-items: flex-end;">
-                                    <ui:Button text="Fill" name="fillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="OF" name="overFillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="All" name="allDrag" class="InventoryButton BulkDragButton" />
+                                <ui:VisualElement class="BulkDragPanel">
+                                    <ui:Button name="overFillDrag" class="InventoryButton BulkDragButton" />
+                                    <ui:Button name="fillDrag" class="InventoryButton BulkDragButton" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="InventoryButtonFrame">
                                 <ui:Button text="Petr" icon-image="project://database/Assets/Materials/Textures/InventoryItems.png?fileID=1934467857&amp;guid=a9320db951d9eef44baa5ac6e33a861e&amp;type=3#InventoryItems_4" name="nameButton" class="InventoryButton InventoryName" />
-                                <ui:VisualElement style="justify-content: space-between; flex-grow: 1; align-items: flex-end;">
-                                    <ui:Button text="Fill" name="fillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="OF" name="overFillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="All" name="allDrag" class="InventoryButton BulkDragButton" />
+                                <ui:VisualElement class="BulkDragPanel">
+                                    <ui:Button name="overFillDrag" class="InventoryButton BulkDragButton" />
+                                    <ui:Button name="fillDrag" class="InventoryButton BulkDragButton" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="InventoryButtonFrame">
                                 <ui:Button text="Petr" icon-image="project://database/Assets/Materials/Textures/InventoryItems.png?fileID=1934467857&amp;guid=a9320db951d9eef44baa5ac6e33a861e&amp;type=3#InventoryItems_4" name="nameButton" class="InventoryButton InventoryName" />
-                                <ui:VisualElement style="justify-content: space-between; flex-grow: 1; align-items: flex-end;">
-                                    <ui:Button text="Fill" name="fillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="OF" name="overFillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="All" name="allDrag" class="InventoryButton BulkDragButton" />
+                                <ui:VisualElement class="BulkDragPanel">
+                                    <ui:Button name="overFillDrag" class="InventoryButton BulkDragButton" />
+                                    <ui:Button name="fillDrag" class="InventoryButton BulkDragButton" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="InventoryButtonFrame">
                                 <ui:Button text="Petr" icon-image="project://database/Assets/Materials/Textures/InventoryItems.png?fileID=1934467857&amp;guid=a9320db951d9eef44baa5ac6e33a861e&amp;type=3#InventoryItems_4" name="nameButton" class="InventoryButton InventoryName" />
-                                <ui:VisualElement style="justify-content: space-between; flex-grow: 1; align-items: flex-end;">
-                                    <ui:Button text="Fill" name="fillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="OF" name="overFillFrag" class="InventoryButton BulkDragButton" />
-                                    <ui:Button text="All" name="allDrag" class="InventoryButton BulkDragButton" />
+                                <ui:VisualElement class="BulkDragPanel">
+                                    <ui:Button name="overFillDrag" class="InventoryButton BulkDragButton" />
+                                    <ui:Button name="fillDrag" class="InventoryButton BulkDragButton" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
@@ -137,6 +133,9 @@
         <ui:VisualElement name="itemDragElement" picking-mode="Ignore" style="position: absolute; width: 90px; height: 90px; translate: -195px 0; border-top-width: 5px; border-right-width: 5px; border-bottom-width: 5px; border-left-width: 5px;">
             <ui:Label text="0" name="itemDragNum" class="InventoryNum" />
         </ui:VisualElement>
+        <ui:Button name="bulkDragElement" picking-mode="Ignore" class="InventoryButton BulkDragGhost" style="display: none;">
+            <ui:Label text="0" name="bulkDragNum" picking-mode="Ignore" class="InventoryNum" />
+        </ui:Button>
         <ui:Label name="CursorLabel" picking-mode="Ignore" class="CursorText" style="display: none;" />
     </ui:VisualElement>
 </ui:UXML>

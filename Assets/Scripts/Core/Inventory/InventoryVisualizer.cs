@@ -19,15 +19,22 @@ namespace Assets.Scripts.Core.Inventory
         private readonly Dictionary<VisualElement, int> columnToSlot = new();
         private readonly ReqNumManipulator reqNumManipulator = new();
         private readonly ItemDragDropManipulator itemDragDropManipulator = new();
+        private readonly BulkDragManipulator bulkDragManipulator = new();
         private readonly ScrollManipulator scrollManipulator = new ScrollManipulator();
         private readonly InvNameFilter invNameFilter;
 
+        private static readonly Color dropAllowedColor = new(0.2f, 0.7f, 0.2f);
+        private static readonly Color dropBlockedColor = new(0.6f, 0.2f, 0.2f);
+
         private readonly VisualElement inventoryPanel;
+        private readonly VisualElement inventoryWindow;
         private readonly VisualTreeAsset columnAsset;
         private readonly VisualElement invNamesPanel;
         private readonly VisualElement itemDragElement;
+        private readonly Button bulkDragElement;
         private readonly ScrollView scrollView;
         private readonly UiLabel itemDragNum;
+        private readonly UiLabel bulkDragNum;
         private int rowCount;
         private int shownRowCount;      // kolik radku maji sloupce ted; rowCount dozene ChangeVisibleRows, skryty inventar az pri otevreni
         private int selectedSlot = -1;
@@ -172,13 +179,16 @@ namespace Assets.Scripts.Core.Inventory
             }
         }
 
-        public InventoryVisualizer(VisualElement inventoryPanel, VisualElement inventoryWindow, VisualTreeAsset columnAsset, VisualElement itemDragElement, ScrollView scrollView)
+        public InventoryVisualizer(VisualElement inventoryPanel, VisualElement inventoryWindow, VisualTreeAsset columnAsset, VisualElement itemDragElement, Button bulkDragElement, ScrollView scrollView)
         {
             this.inventoryPanel = inventoryPanel;
+            this.inventoryWindow = inventoryWindow;
+            this.bulkDragElement = bulkDragElement;
             this.columnAsset = columnAsset;
             this.itemDragElement = itemDragElement;
             this.scrollView = scrollView;
             itemDragNum = itemDragElement.Q<UiLabel>("itemDragNum");
+            bulkDragNum = bulkDragElement.Q<UiLabel>("bulkDragNum");
             invNamesPanel = inventoryWindow.Q("InvNamesPanel");
             var allNamesButton = inventoryWindow.Q<Button>("allNamesButton");
             invNameFilter = new(this, allNamesButton, invNamesPanel);
@@ -189,6 +199,18 @@ namespace Assets.Scripts.Core.Inventory
             inventoryPanel.RegisterCallback<MouseDownEvent>(OnMouseDown);
             inventoryPanel.RegisterCallback<MouseMoveEvent>(OnMouseMove);
 
+            invNamesPanel.Query<Button>("fillDrag").ForEach(b => InitBulkDragButton(b, PasteMode.Fill));
+            invNamesPanel.Query<Button>("overFillDrag").ForEach(b => InitBulkDragButton(b, PasteMode.Overflow));
+            bulkDragElement.generateVisualContent += ctx => BulkDragIcon.Draw(ctx, bulkDragManipulator.Mode);
+            invNamesPanel.RegisterCallback<MouseDownEvent>(OnNamesMouseDown);
+            invNamesPanel.RegisterCallback<MouseMoveEvent>(OnNamesMouseMove);
+            invNamesPanel.RegisterCallback<MouseUpEvent>(OnNamesMouseUp);
+        }
+
+        private static void InitBulkDragButton(Button button, PasteMode mode)
+        {
+            button.clickable = null;    // zabral by si mys pro sebe, tlacitko se jen taha
+            button.generateVisualContent += ctx => BulkDragIcon.Draw(ctx, mode);
         }
 
 
@@ -354,6 +376,7 @@ namespace Assets.Scripts.Core.Inventory
                 invNameFilter.ClearRow(f);
                 reqNumManipulator.ConcelIf(inventories[f]);
                 itemDragDropManipulator.ConcelIf(inventories[f]);
+                bulkDragManipulator.ConcelIf(inventories[f]);
                 inventories[f].StopShowInHud();
                 inventories[f] = null;
 
@@ -417,11 +440,53 @@ namespace Assets.Scripts.Core.Inventory
             scrollManipulator.Continue(evt);
         }
 
+        private void OnNamesMouseDown(MouseDownEvent evt)
+        {
+            if (evt.button != 0)
+                return;
+
+            var target = evt.target as VisualElement;
+            if (target.name == "fillDrag")
+                bulkDragManipulator.Start(evt, PasteMode.Fill, this);
+            else if (target.name == "overFillDrag")
+                bulkDragManipulator.Start(evt, PasteMode.Overflow, this);
+        }
+
+        private void OnNamesMouseMove(MouseMoveEvent evt) => bulkDragManipulator.Continue(evt);
+
+        private void OnNamesMouseUp(MouseUpEvent evt)
+        {
+            if (evt.button == 0)
+                bulkDragManipulator.Done(evt);
+        }
+
+        // Inventar, v jehoz radku mys je. Plati cela sirka okna vcetne jmena a prazdneho mista za sloupci.
+        private Inventory GetInventoryUnderMouse(Vector2 mousePosition)
+        {
+            if (!inventoryWindow.worldBound.Contains(mousePosition))
+                return null;
+            for (int row = 0; row < rowCount; row++)
+            {
+                var bound = invNamesPanel.ElementAt(row).worldBound;
+                if (mousePosition.y >= bound.yMin && mousePosition.y < bound.yMax)
+                    return inventories[row];
+            }
+            return null;
+        }
+
+        private static void SetBorderColor(VisualElement element, Color color)
+        {
+            element.style.borderBottomColor = color;
+            element.style.borderLeftColor = color;
+            element.style.borderRightColor = color;
+            element.style.borderTopColor = color;
+        }
 
         public void CancelManipulators()
         {
             reqNumManipulator.Cancel();
             itemDragDropManipulator.Cancel();
+            bulkDragManipulator.Cancel();
             scrollManipulator.Cancel();
         }
 
@@ -530,7 +595,7 @@ namespace Assets.Scripts.Core.Inventory
                 inventory = visualizer.inventories[row];
                 key = visualizer.SelectedKey;
                 ref var slot = ref inventory.FindSlot(key);
-                if (slot.CountInside > 0)
+                if (slot.Count > 0)     // vcetne kusu v ruce: klik ho vraci, pretahnout ho CanPaste nedovoli
                 {
                     enabled = true;
                     selectItem = true;
@@ -555,12 +620,8 @@ namespace Assets.Scripts.Core.Inventory
                 if ((mouseStartPos - mousePosition).sqrMagnitude > 50)
                     selectItem = false;
                 visualizer.itemDragElement.transform.position = mousePosition;
-                int moveCount = GetInventoryUnderMouse(mousePosition)?.CanPaste(inventory, key) ?? 0;
-                Color color = moveCount > 0 ? new Color(0.2f, 0.7f, 0.2f) : new Color(0.6f, 0.2f, 0.2f);
-                visualizer.itemDragElement.style.borderBottomColor = color;
-                visualizer.itemDragElement.style.borderLeftColor = color;
-                visualizer.itemDragElement.style.borderRightColor = color;
-                visualizer.itemDragElement.style.borderTopColor = color;
+                int moveCount = visualizer.GetInventoryUnderMouse(mousePosition)?.CanPaste(inventory, key) ?? 0;
+                SetBorderColor(visualizer.itemDragElement, moveCount > 0 ? dropAllowedColor : dropBlockedColor);
                 visualizer.itemDragNum.text = NumberToString.Convert(moveCount);
             }
 
@@ -568,7 +629,7 @@ namespace Assets.Scripts.Core.Inventory
             {
                 if (enabled)
                 {
-                    var inventory2 = GetInventoryUnderMouse(evt.mousePosition);
+                    var inventory2 = visualizer.GetInventoryUnderMouse(evt.mousePosition);
                     if (inventory2 != null && inventory != inventory2)
                     {
                         inventory2.TryPaste(inventory, key);
@@ -579,24 +640,6 @@ namespace Assets.Scripts.Core.Inventory
                     }
                     Cleanup();
                 }
-            }
-
-            Inventory GetInventoryUnderMouse(Vector2 mousePosition)
-            {
-                var pickedEl = visualizer.inventoryPanel.panel.Pick(mousePosition);
-                if (pickedEl?.parent?.name == "cell")
-                {
-                    var cellEl = pickedEl.parent;
-                    int row2 = cellEl.parent.parent.hierarchy.IndexOf(cellEl.parent);
-                    return visualizer.inventories[row2];
-                }
-                else if (pickedEl?.name == "cellFrame")
-                {
-                    var cellFr = pickedEl;
-                    int row2 = cellFr.parent.hierarchy.IndexOf(cellFr);
-                    return visualizer.inventories[row2];
-                }
-                return null;
             }
 
             public void Cancel()
@@ -616,6 +659,100 @@ namespace Assets.Scripts.Core.Inventory
                 captured.ReleaseMouse();
                 enabled = false;
                 visualizer.itemDragElement.transform.position = Vector3.left * 500;
+            }
+        }
+
+        /// <summary>
+        /// Tazeni tlacitka Fill / OF na jiny radek: hromadne presune vsechny druhy veci, ktere prosly filtrem (i odskrolovane).
+        /// </summary>
+        private class BulkDragManipulator
+        {
+            private bool enabled;
+            private Inventory inventory;
+            private PasteMode mode;
+            private VisualElement captured;
+            private InventoryVisualizer visualizer;
+
+            public PasteMode Mode => mode;
+
+            public void Start(MouseDownEvent evt, PasteMode mode, InventoryVisualizer visualizer)
+            {
+                this.visualizer = visualizer;
+                this.mode = mode;
+                inventory = visualizer.GetInventoryUnderMouse(evt.mousePosition);
+                if (inventory == null)
+                    return;
+
+                enabled = true;
+                evt.currentTarget.CaptureMouse();
+                captured = evt.currentTarget as VisualElement;
+                visualizer.bulkDragElement.MarkDirtyRepaint();      // obrazek zavisi na Mode
+                visualizer.bulkDragElement.style.display = DisplayStyle.Flex;
+                Continue(evt.mousePosition);
+            }
+
+            public void Continue(MouseMoveEvent evt)
+            {
+                if (enabled)
+                    Continue(evt.mousePosition);
+            }
+
+            private void Continue(Vector2 mousePosition)
+            {
+                visualizer.bulkDragElement.style.translate = new Translate(mousePosition.x, mousePosition.y);
+                int moveCount = CanPasteAll(visualizer.GetInventoryUnderMouse(mousePosition));
+                SetBorderColor(visualizer.bulkDragElement, moveCount > 0 ? dropAllowedColor : dropBlockedColor);
+                visualizer.bulkDragNum.text = NumberToString.Convert(moveCount);
+            }
+
+            public void Done(MouseUpEvent evt)
+            {
+                if (enabled)
+                {
+                    var target = visualizer.GetInventoryUnderMouse(evt.mousePosition);
+                    if (target != null)
+                        PasteAll(target);
+                    Cancel();
+                }
+            }
+
+            // kolik kusu by presunul PasteAll
+            private int CanPasteAll(Inventory target)
+            {
+                if (target == null)
+                    return 0;
+                int count = 0;
+                foreach (ref var slot in visualizer.slots.AsSpan())
+                {
+                    if (slot.Visible)
+                        count += target.CanPaste(inventory, slot.Key, mode);
+                }
+                return count;
+            }
+
+            private void PasteAll(Inventory target)
+            {
+                foreach (ref var slot in visualizer.slots.AsSpan())
+                {
+                    if (slot.Visible)
+                        target.TryPaste(inventory, slot.Key, mode);
+                }
+            }
+
+            public void Cancel()
+            {
+                if (enabled)
+                {
+                    enabled = false;
+                    captured.ReleaseMouse();
+                    visualizer.bulkDragElement.style.display = DisplayStyle.None;
+                }
+            }
+
+            public void ConcelIf(Inventory inventory)
+            {
+                if (enabled && this.inventory == inventory)
+                    Cancel();
             }
         }
 

@@ -197,6 +197,7 @@
     <Compile Include="Assets\Scripts\Map\Map.cs" />
     <Compile Include="Assets\Scripts\Stuff\Explosion.cs" />
     <Compile Include="Assets\Scripts\Utils\KsidTableResolver.cs" />
+    <Compile Include="Assets\Scripts\Core\Inventory\BulkDragIcon.cs" />
     <Compile Include="Assets\Scripts\Map\CellUtils.cs" />
     <Compile Include="Assets\Scripts\Stuff\CellDebugger.cs" />
     <Compile Include="Assets\Scripts\Utils\GameUpdates20Sec.cs" />
