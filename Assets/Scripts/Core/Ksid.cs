@@ -78,6 +78,7 @@ namespace Assets.Scripts.Core
         Interactive,
         Convertable,
         SpecialInvPickup,
+        ThinWall,
     }
 
     public static class KsidX

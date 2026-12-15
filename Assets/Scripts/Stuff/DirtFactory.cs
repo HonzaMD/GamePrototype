@@ -27,7 +27,15 @@ namespace Assets.Scripts.Stuff
                 {
                     toKill.Add(p);
                 }
-                else if (!(p.IsStatic && !p.CellBlocking.IsCellAligned() && p.Ksid.IsChildOfOrEq(Ksid.Dirt)))
+                else if (p.IsStatic && !p.CellBlocking.IsCellAligned() && p.Ksid.IsChildOfOrEq(Ksid.Dirt)) // nevadi mi staticka nealignovana hlina
+                {
+                    continue;
+                }
+                else if (p.IsStatic && p.Ksid.IsChildOfOrEq(Ksid.ThinWall))
+                {
+                    continue;
+                }
+                else
                 {
                     return false;
                 }
@@ -51,14 +59,23 @@ namespace Assets.Scripts.Stuff
             foreach (var off in N4)
                 map.Get(spNeighbors, cell + off, Ksid.SpNode, ref tag);
 
+            bool synced = false;
             foreach (var c in spNeighbors)
             {
                 if (c.SpNodeIndex != 0 || c.Ksid.IsChildOfOrEq(Ksid.SpFixed))
                 {
-                    if (c.CellBlocking.IsCellAligned() || (c.Ksid.IsChildOfOrEq(Ksid.Dirt) && dirt.Touches(c, 0.05f)))
+                    bool connect = c.CellBlocking.IsCellAligned();
+                    if (!connect && (c.Ksid.IsChildOfOrEq(Ksid.Dirt) || c.Ksid.IsChildOfOrEq(Ksid.ThinWall)))
                     {
-                        dirt.CreateRbJoint(c).SetupSp();
+                        if (!synced)
+                        {
+                            Physics.SyncTransforms(); // Touches cte pozici collideru z PhysX, nova hlina tam jeste neni
+                            synced = true;
+                        }
+                        connect = dirt.Touches(c, 0.05f);
                     }
+                    if (connect)
+                        dirt.CreateRbJoint(c).SetupSp();
                 }
             }
             spNeighbors.Return();

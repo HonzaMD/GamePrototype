@@ -144,6 +144,9 @@ namespace Assets.Scripts.Core
                 (Ksid.WallFollower, Ksid.Monster),
                 (Ksid.BalloonMonster, Ksid.Monster),
                 (Ksid.ButterFlyMonster, Ksid.Monster),
+
+                (Ksid.Ladder, Ksid.ThinWall),
+                (Ksid.Door, Ksid.ThinWall),
             })
         {
         }
