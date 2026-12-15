@@ -174,6 +174,7 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
         PayForArmCatch();                      // az po chytani - plati se za stav po tomto kroku
         TryHoldOrPickUp();
         DetachCatchDuplicatingHold();
+        TryDropQueued();                       // az nakonec - jen ruka, kterou nic jineho nevzalo
     }
 
     public virtual void GameUpdate()
@@ -211,6 +212,8 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
     // Akce odmitnuta kvuli energii. Hlasi jen hrac s navazanym InputControllerem.
     public virtual void ReportNotEnoughEnergy() { }
 
+    // Vlastni inventar (zahazovani z fronty, CancelDrop pri usnuti). Null = zadny.
+    protected virtual Inventory OwnInventory => null;
     public virtual Label InventoryGet() => null;
     public virtual bool IsInventoryActive => false;
     // Hole operace inventare - ruku neresi. Mimo motor volej InventoryReturn/InventoryDrop.
@@ -264,7 +267,10 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
             return;
         desiredHold = false;
         InventoryReturn();          // vytazeny predmet zpet do inventare
-        DetachAllLimbs();           // predmet mimo inventar upadne, rozpracovany PickUp se dokonci
+        var inv = OwnInventory;
+        if (inv)
+            inv.CancelDrop();       // spici telo nic nezahodi
+        DetachAllLimbs();          // predmet mimo inventar upadne, rozpracovany PickUp se dokonci
         ResetDesires();
         OnEnterSleep();
         DeactivateBody();

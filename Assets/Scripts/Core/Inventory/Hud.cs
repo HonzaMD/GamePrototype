@@ -84,7 +84,8 @@ namespace Assets.Scripts.Core.Inventory
 
             InitQuickSlots(quickSlots);
             inventoryWindow.style.display = DisplayStyle.None;
-            inventoryVisualizer = new InventoryVisualizer(inventory, inventoryWindow, ColumnTree, itemDragElement, bulkDragElement, scrollView);
+            var guiAreas = new[] { inventoryWindow, actionButtons, statusRow, quickSlots };
+            inventoryVisualizer = new InventoryVisualizer(inventory, inventoryWindow, ColumnTree, itemDragElement, bulkDragElement, scrollView, guiAreas);
             Announcer = new Announcer(doc.rootVisualElement);
 
             Application.logMessageReceived += Application_logMessageReceived;

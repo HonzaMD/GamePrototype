@@ -54,6 +54,7 @@ namespace Assets.Scripts.Ai
             inventory.TryPickUp(label);
         }
 
+        protected override Inventory OwnInventory => inventory;
         public override Label InventoryGet() => inventory != null ? inventory.ActiveObj : null;
         public override bool IsInventoryActive => inventory != null && inventory.ActiveObj != null;
         protected override void InventoryReturnRaw() => inventory.ReturnActiveObj();

@@ -30,11 +30,13 @@ namespace Assets.Scripts.Core.Inventory
         public Sprite Icon { get; private set; }
 
         private const float BalancePeriod = 4f;     // periodicky BalanceAll z TryUpdateLinks nejdriv po teto dobe od posledniho
+        private const int MaxDropCount = 5;         // kolik kusu zahodi jedno pretazeni mimo inventar
 
         private readonly Slot[] quickAccess = new Slot[10];
         private readonly SpanList<Slot> slots = new();
         private readonly List<Inventory> links = new();         // meni se jen pres SetLinks, ClearLinks a Unlink
         private readonly List<Inventory> linkedFrom = new();    // opacny smer: kdo ma me v links
+        private readonly SpanList<Slot> dropQueue = new(8);     // k zahozeni do sveta, [0] jde prvni; hmotnost je v mass, dokud nevypadne
         private readonly Dictionary<Label, int> keyToSlot = new();
         private float mass;
         private float lastBalanceTime;
@@ -104,6 +106,8 @@ namespace Assets.Scripts.Core.Inventory
             ClearLinks();
 
             RemoveObjActive();
+            ClearSlots(dropQueue.AsSpan());
+            dropQueue.Clear();
             ClearSlots(quickAccess.AsSpan());
             ResetQuickAccess();
             ClearSlots(slots.AsSpan());
@@ -680,11 +684,88 @@ namespace Assets.Scripts.Core.Inventory
                 return 0;
 
             ref var destSlot = ref FindSlot(key);       // neznama vec = 0 kusu, 0 pozadavek
-            int missing = destSlot.DesiredCount - destSlot.Count;
-            if (missing > 0)
-                return (mode & PasteMode.Fill) != 0 ? Mathf.Min(srcSlot.CountInside, missing) : 0;
+            return PasteCount(ref srcSlot, destSlot.DesiredCount - destSlot.Count, mode);
+        }
+
+        private static int PasteCount(ref Slot srcSlot, int destMissing, PasteMode mode)
+        {
+            if (destMissing > 0)
+                return (mode & PasteMode.Fill) != 0 ? Mathf.Min(srcSlot.CountInside, destMissing) : 0;
             else
                 return (mode & PasteMode.Overflow) != 0 ? Mathf.Max(0, srcSlot.CountInside - srcSlot.DesiredCount) : 0;
+        }
+
+        // Kolik kusu by se zahodilo do sveta. Svet je cil s 0 kusy a DesiredCount 0, tedy jen prebytek zdroje.
+        internal int CanDrop(Inventory srcInventory, Label key)
+        {
+            if (srcInventory == null)
+                return 0;
+            ref var srcSlot = ref srcInventory.FindSlot(key);
+            return Mathf.Min(PasteCount(ref srcSlot, 0, PasteMode.Overflow), MaxDropCount);
+        }
+
+        // Prebytek ze zdroje (i ciziho, napr. truhly) si vezme tento inventar a zaradi ho na konec fronty k zahozeni.
+        internal void QueueDrop(Inventory srcInventory, Label key)
+        {
+            int count = CanDrop(srcInventory, key);
+            if (count == 0)
+                return;
+
+            ref var srcSlot = ref srcInventory.FindSlot(key);
+            var entry = srcSlot;    // kopie pred MoveItems - prazdny slot se uvolni a prepise
+            srcInventory.MoveItems(ref srcSlot, -count);
+
+            mass += entry.Mass * count;
+            if (dropQueue.Count > 0 && dropQueue[^1].Key == key)
+            {
+                dropQueue[^1].Count += count;
+            }
+            else
+            {
+                dropQueue.Add(new() { Key = entry.Key, Count = count, Mass = entry.Mass, IsLiveObj = entry.IsLiveObj, Index = -1 });
+            }
+        }
+
+        public bool HasQueuedDrop => dropQueue.Count > 0;
+
+        // Vytvori ve svete prvni kus z fronty k zahozeni. Null = fronta je prazdna.
+        public Label DropQueued(Transform parent, Vector3 pos, Map.Map map)
+        {
+            if (dropQueue.Count == 0)
+                return null;
+            ref var entry = ref dropQueue[0];
+            Label obj;
+            if (entry.IsLiveObj)
+            {
+                entry.Key.InventoryPop(parent, pos, map);
+                obj = entry.Key;
+            }
+            else
+            {
+                obj = entry.Key.Create(parent, pos, map);
+            }
+            mass -= entry.Mass;
+            if (--entry.Count == 0)
+                RemoveFirstDrop();
+            return obj;
+        }
+
+        // Vse z fronty k zahozeni vrati do tohoto inventare.
+        public void CancelDrop()
+        {
+            foreach (ref var entry in dropQueue.AsSpan())
+            {
+                mass -= entry.Mass * entry.Count;
+                StoreProto2(entry.Key, entry.Count);
+            }
+            dropQueue.Clear();
+        }
+
+        private void RemoveFirstDrop()
+        {
+            var span = dropQueue.AsSpan();
+            span[1..].CopyTo(span);         // SpanList.RemoveAt nezachova poradi
+            dropQueue.RemoveAt(dropQueue.Count - 1);
         }
 
         internal void TryUpdateLinks(Inventory[] linkArrNew, Inventory[] linkArrOld)

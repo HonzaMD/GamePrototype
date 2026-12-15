@@ -16,6 +16,8 @@ public abstract partial class ChLegsArms
 {
     private const float HoldReachCoef = 1.4f;   // dosah uchopeni predmetu v nasobcich ArmSphere.radius
     private const float PointerTolerance = 0.1f;    // [m] jak daleko od ukazatele smi sbirany predmet byt
+    private static readonly Vector2 DropSpeedMin = new(0.3f, 0f);   // [m/s] nahodna rychlost zahozene veci od tela (x ve smeru ruky)
+    private static readonly Vector2 DropSpeedMax = new(1f, 0.5f);
 
     private static readonly RaycastHit[] holdRayHits = new RaycastHit[16];
 
@@ -31,6 +33,34 @@ public abstract partial class ChLegsArms
         if (TrySelectArmForHold(out var index, out bool tryHold))
         {
             TryHold(index, tryHold);
+        }
+    }
+
+    // Zahodi jeden kus z fronty inventare. Jen volnou rukou, kterou zadna vule nechce pouzit;
+    // ruka pak jde do Timeoutu jako po sebrani. Energii nestoji.
+    private void TryDropQueued()
+    {
+        if (desiredCatch || desiredPickUp || pickupToHold || (desiredHold && !ArmHolds))
+            return;
+        var inv = OwnInventory;
+        if (!inv || !inv.HasQueuedDrop || !TrySelectFreeArm(out int index))
+            return;
+
+        limbStatus[index] = Timeout;
+        var offset = new Vector2(Settings.HoldPosition.x * lastXOrientation, Settings.HoldPosition.y);
+        // v rovine tela - ArmSphere double-cell tela je mezi rovinami
+        var pos = (ArmSphere.transform.position.XY() + offset).AddZ(placeable.CellZ * Map.CellSize.z);
+        var obj = inv.DropQueued(placeable.LevelGroup, pos, map);
+        if (obj == null || !PrepareForHold(obj))
+            return;     // zanikl (pisek)
+
+        SetCollisionIgnored(obj, true);     // muze se objevit v tele
+        ScheduleCollisionRestore(obj);
+        var rb = obj.Rigidbody;
+        if (rb)
+        {
+            var speed = new Vector2(UnityEngine.Random.Range(DropSpeedMin.x, DropSpeedMax.x) * lastXOrientation, UnityEngine.Random.Range(DropSpeedMin.y, DropSpeedMax.y));
+            rb.linearVelocity = body.linearVelocity + (Vector3)speed;
         }
     }
 

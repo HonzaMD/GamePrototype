@@ -33,6 +33,7 @@ namespace Assets.Scripts.Core.Inventory
         private readonly VisualElement itemDragElement;
         private readonly Button bulkDragElement;
         private readonly ScrollView scrollView;
+        private readonly VisualElement[] guiAreas;     // co neni svet - pusteni mimo ne zahazuje
         private readonly UiLabel itemDragNum;
         private readonly UiLabel bulkDragNum;
         private int rowCount;
@@ -179,8 +180,9 @@ namespace Assets.Scripts.Core.Inventory
             }
         }
 
-        public InventoryVisualizer(VisualElement inventoryPanel, VisualElement inventoryWindow, VisualTreeAsset columnAsset, VisualElement itemDragElement, Button bulkDragElement, ScrollView scrollView)
+        public InventoryVisualizer(VisualElement inventoryPanel, VisualElement inventoryWindow, VisualTreeAsset columnAsset, VisualElement itemDragElement, Button bulkDragElement, ScrollView scrollView, VisualElement[] guiAreas)
         {
+            this.guiAreas = guiAreas;
             this.inventoryPanel = inventoryPanel;
             this.inventoryWindow = inventoryWindow;
             this.bulkDragElement = bulkDragElement;
@@ -474,6 +476,17 @@ namespace Assets.Scripts.Core.Inventory
             return null;
         }
 
+        // Pod mysi neni zadna cast HUDu (skryte se nepocitaji).
+        private bool IsOverWorld(Vector2 mousePosition)
+        {
+            foreach (var area in guiAreas)
+            {
+                if (area.resolvedStyle.display != DisplayStyle.None && area.worldBound.Contains(mousePosition))
+                    return false;
+            }
+            return true;
+        }
+
         private static void SetBorderColor(VisualElement element, Color color)
         {
             element.style.borderBottomColor = color;
@@ -620,20 +633,34 @@ namespace Assets.Scripts.Core.Inventory
                 if ((mouseStartPos - mousePosition).sqrMagnitude > 50)
                     selectItem = false;
                 visualizer.itemDragElement.transform.position = mousePosition;
-                int moveCount = visualizer.GetInventoryUnderMouse(mousePosition)?.CanPaste(inventory, key) ?? 0;
+                int moveCount = CountMove(mousePosition, out _, out _);
                 SetBorderColor(visualizer.itemDragElement, moveCount > 0 ? dropAllowedColor : dropBlockedColor);
                 visualizer.itemDragNum.text = NumberToString.Convert(moveCount);
+            }
+
+            // Kolik kusu by pusteni presunulo: do radku inventare, nebo mimo HUD do sveta (zahodi primarni inventar).
+            private int CountMove(Vector2 mousePosition, out Inventory target, out bool toWorld)
+            {
+                target = visualizer.GetInventoryUnderMouse(mousePosition);
+                toWorld = target == null && visualizer.primaryInventory != null && visualizer.IsOverWorld(mousePosition);
+                if (target != null)
+                    return target.CanPaste(inventory, key);
+                return toWorld ? visualizer.primaryInventory.CanDrop(inventory, key) : 0;
             }
 
             internal void Done(MouseUpEvent evt)
             {
                 if (enabled)
                 {
-                    var inventory2 = visualizer.GetInventoryUnderMouse(evt.mousePosition);
+                    CountMove(evt.mousePosition, out var inventory2, out bool toWorld);
                     if (inventory2 != null && inventory != inventory2)
                     {
                         inventory2.TryPaste(inventory, key);
-                    } 
+                    }
+                    else if (toWorld)
+                    {
+                        visualizer.primaryInventory.QueueDrop(inventory, key);
+                    }
                     else if (selectItem && Game.Instance.InputController.Character)
                     {
                         Game.Instance.InputController.RequestInventoryAccess(key);

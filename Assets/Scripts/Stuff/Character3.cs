@@ -459,6 +459,7 @@ public class Character3 : ChLegsArms, IHasInventory
         base.GameFixedUpdate();
     }
 
+    protected override Inventory OwnInventory => inventory;
     public override Label InventoryGet() => inventory.ActiveObj;
 
     public override bool IsInventoryActive => inventory.ActiveObj != null;
