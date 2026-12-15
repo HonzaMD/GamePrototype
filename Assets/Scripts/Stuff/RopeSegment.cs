@@ -60,6 +60,7 @@ public class RopeSegment : Placeable
             return;
         Vector3 segOffset = (end - start).normalized * segmentSize;
 
+        Physics.SyncTransforms(); // GetFirstTouching cte pozice z PhysX, objekty z prvni faze levelu tam jeste nejsou
         Placeable prevNode = map.GetFirstTouching(start, Ksid.SpFixed, 0.05f);
         if (!prevNode)
             prevNode = map.GetFirstTouching(start, Ksid.SpNode, 0.05f);
