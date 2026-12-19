@@ -153,7 +153,15 @@ public abstract partial class ChLegsArms
         }
         else if (limbStatus[index] == Hold)
         {
-            if (!desiredHold)
+            if (!limbTargets[index].HasActiveRB)
+            {
+                // predmet presel do SP (DeepGlue, Converter...). Je ted soucast sveta, inventar ho zapomene.
+                if (InventoryGet() == limbTargets[index])
+                    InventoryDrop();
+                else
+                    DetachLimb(index);
+            }
+            else if (!desiredHold)
             {
                 DetachLimb(index);
             }
@@ -174,7 +182,7 @@ public abstract partial class ChLegsArms
             var center = ArmSphere.transform.position.XY();
             var radius = ArmSphere.radius * 1.8f;
             var dist = (lpos - center).sqrMagnitude;
-            if (dist > radius * radius)
+            if (dist > radius * radius || !limbTargets[index].HasActiveRB)
             {
                 limbStatus[index] = Timeout;    // zruseni - OnLimbDetached predmet nesebere
                 DetachLimb(index);
