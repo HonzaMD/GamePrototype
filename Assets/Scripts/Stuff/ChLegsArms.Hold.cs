@@ -312,7 +312,10 @@ public abstract partial class ChLegsArms
         return best ? best.Ksid : Ksid.Unknown;
     }
 
-    private static bool CanBeGrabbed(Label p) => p.HasActiveRB || p.KsidGet.IsChildOf(Ksid.SandLike);
+    // Pisek v SandCombineru RB nema, PrepareForHold ho rozpadne. Uzel SP ne: AttachRigidBody by ho
+    // vytrhl fyzice, aniz by zmizel ze SP.
+    private static bool CanBeGrabbed(Label p) => p.HasActiveRB
+        || (p.KsidGet.IsChildOf(Ksid.SandLike) && p.PlaceableC.SpNodeIndex == 0);
 
     // Predmet, ktery druha ruka uz drzi nebo sbira, se znovu nechyta - pri sebrani by ho obe ruce
     // ulozily do inventare (druhy Store na umirajici label). Catch nevadi, ten DetachCatchDuplicatingHold pusti.

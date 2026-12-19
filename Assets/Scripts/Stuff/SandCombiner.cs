@@ -217,7 +217,7 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
                 p.Kill();
                 Game.Instance.PrefabsStore.GoldenGravel.Create(levelGroup, pos, map);
             }
-            else
+            else if (p.SpNodeIndex == 0)    // zrnko v SP (DeepGlue) zustane statickym uzlem
             {
                 p.AttachRigidBody(true, false);
             }
