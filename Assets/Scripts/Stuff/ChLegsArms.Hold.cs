@@ -276,6 +276,34 @@ public abstract partial class ChLegsArms
         }
     }
 
+    // Jeden pokus vzit do ruky vec pod ukazatelem (bez opakovani v dalsich krocich).
+    // Drzena vec se jen prehmatne, nic pod ukazatelem = ruka se vyprazdni.
+    protected void TryHoldAtPointerNow()
+    {
+        if (TryResetHoldAtPointer())
+            return;
+        desiredPickUp = false;
+        pickupToHold = true;
+        desiredHold = true;
+        TryHoldOrPickUp();
+        DetachCatchDuplicatingHold();
+        if (pickupToHold)
+        {
+            pickupToHold = false;
+            desiredHold = false;
+        }
+    }
+
+    // Drzena vec pod ukazatelem: ruka ji pusti a s desiredHold ji hned chyti znovu. Do inventare se nevraci.
+    private bool TryResetHoldAtPointer()
+    {
+        var ho = GetHoldObject();
+        if (ho == null || !desiredHold || !IsPointedAt(ho))
+            return false;
+        ResetHold();
+        return true;
+    }
+
     private bool IsPointedAt(Label p) => PointerDistanceSqr(p) <= PointerTolerance * PointerTolerance;
 
     private float PointerDistanceSqr(Label p)

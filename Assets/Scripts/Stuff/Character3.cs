@@ -31,6 +31,7 @@ public class Character3 : ChLegsArms, IHasInventory
     private ControlState cState;
     private bool firstPress;
     private Ksid pickupKsid;        // co se smi sbirat v Pickup, urci ho vec pod mysi pri stisku E
+    private bool holdAtPointerOnRelease;    // E + klik s plnou rukou: bez posunu mysi se pri pusteni vezme vec pod ukazatelem
     private HoldAnimator holdAnimator;
 
     private enum ControlState
@@ -205,9 +206,17 @@ public class Character3 : ChLegsArms, IHasInventory
         if (defaultClick && (cState is ControlState.PickupPrepare or ControlState.EmptyHands || (cState is ControlState.ItemUse && input.PrimaryPressedWithPickup)))
         {
             desiredPickUp = false;
-            pickupToHold = true;
-            desiredHold = true;
             cState = ControlState.TryHold;
+            // Plna ruka: posun mysi (ItemAdjust) ma prednost, vec pod ukazatelem se bere az pri pusteni.
+            if (ArmHolds)
+            {
+                holdAtPointerOnRelease = true;
+            }
+            else
+            {
+                pickupToHold = true;
+                desiredHold = true;
+            }
         }
 
         if (mouseDown && cState == ControlState.Pickup)
@@ -271,8 +280,9 @@ public class Character3 : ChLegsArms, IHasInventory
             if (cState != ControlState.ThrowReload)
                 ResetControl();
         } 
-        else if (mouseDown && cState is ControlState.ItemUse or ControlState.EmptyHands)
+        else if (mouseDown && !input.PrimaryPressedWithPickup && cState is ControlState.ItemUse or ControlState.EmptyHands)
         {
+            // E + klik jen bere do ruky vec ze sveta - po prehmatnuti je tu uz zase ItemUse
             if (input.PrimaryKind == ActionKind.Interact)
             {
                 inputController.TryInteract(this);
@@ -288,7 +298,11 @@ public class Character3 : ChLegsArms, IHasInventory
 
         if (mouseUp && cState is ControlState.TryHold or ControlState.ItemAdjust)
         {
-            if (pickupToHold)
+            if (holdAtPointerOnRelease)
+            {
+                TryHoldAtPointerNow();      // klik bez posunu - prechod do ItemAdjust priznak shodil
+            }
+            else if (pickupToHold)
             {
                 desiredHold = false;
             }
@@ -394,6 +408,7 @@ public class Character3 : ChLegsArms, IHasInventory
         controlTimeout = 0;
         desiredPickUp = false;
         pickupToHold = false;
+        holdAtPointerOnRelease = false;
         pickupKsid = Ksid.Unknown;
         firstPress = false;
         cState = ArmHolds ? ControlState.ItemUse : ControlState.EmptyHands;
