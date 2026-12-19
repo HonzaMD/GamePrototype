@@ -95,6 +95,13 @@ public abstract class Label : MonoBehaviour
         if (velocity.sqrMagnitude * sourceMass * sourceMass < PhysicsConsts.TooSmallSqr)
             return;
 
+        if (this is Placeable p && p.SpNodeIndex != 0 && KsidGet.IsChildOf(Ksid.SpMoving))
+        {
+            // uzel SP ridi SP, i kdyz si nechal kinematicke RB kvuli RB vazbam
+            Game.Instance.StaticPhysics.ApplyTempForce(p.SpNodeIndex, velocity, sourceMass, flags);
+            return;
+        }
+
         bool dontAffectRb = (flags & VelocityFlags.DontAffectRb) != 0;
         var rb = dontAffectRb ? null : Rigidbody;
         if (rb)
@@ -111,10 +118,6 @@ public abstract class Label : MonoBehaviour
             {
                 CollapseSandByForce(velocity, sourceMass, flags, sandCombiner);
             }
-        }
-        else if (KsidGet.IsChildOf(Ksid.SpMoving) && this is Placeable p && p.SpNodeIndex != 0)
-        {
-            Game.Instance.StaticPhysics.ApplyTempForce(p.SpNodeIndex, velocity, sourceMass, flags);
         }
         else if (this is SandCombiner sandCombiner2)
         {
