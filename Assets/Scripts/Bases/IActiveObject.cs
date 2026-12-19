@@ -19,7 +19,12 @@ public interface IActiveObject1Sec
 
 public interface IActiveObject20Sec
 {
-    void GameUpdate20Sec();
+    /// <summary>
+    /// Spravuje GameUpdates20Sec, 0 = neaktivni. Implementor jen drzi hodnotu.
+    /// </summary>
+    int Active20SecToken { get; set; }
+    /// <param name="dt">cas od aktivace nebo od posledniho volani</param>
+    void GameUpdate20Sec(float dt);
 }
 
 

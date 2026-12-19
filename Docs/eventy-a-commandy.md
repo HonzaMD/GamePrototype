@@ -78,6 +78,21 @@ Viz: `Assets/Scripts/Bases/PlaceableSibling.cs`
 
 ---
 
+### `MovingChanged(Placeable placeableSibling, bool moving)` — začátek a konec aktivního RB
+
+```csharp
+public interface IHasMovingChanged
+{
+    void MovingChanged(Placeable placeableSibling, bool moving);
+}
+```
+
+**Implementuje:** Kdokoliv přes `IHasMovingChanged` na `PlaceableSibling`, nebo potomek `Placeable` přetížením `MovingChanged(bool moving)`.
+
+Volá se při vstupu do `Game.MovingObjects` (aktivní nekinematické RB) a při odchodu z nich, včetně `Cleanup`. Hodí se pro registraci do update systémů jen po dobu pohybu, viz `SpAutoConnects`.
+
+---
+
 ### `Cleanup(bool goesToInventory)` — úklid před smrtí / vložením do inventáře
 
 ```csharp
@@ -170,6 +185,22 @@ Game.Instance.DeactivateObject(this);  // v Cleanup()
 ```
 
 Viz: `Assets/Scripts/Bases/IActiveObject.cs`
+
+---
+
+### `IActiveObject20Sec` — update jednou za 15–25 s
+
+```csharp
+public interface IActiveObject20Sec
+{
+    int Active20SecToken { get; set; }   // spravuje GameUpdates20Sec, implementor jen drzi hodnotu
+    void GameUpdate20Sec(float dt);      // dt od aktivace nebo od posledniho volani
+}
+```
+
+Registrace ručně přes `Game.Instance.ActivateObject/DeactivateObject`, opakované volání nevadí. Token odliší zastaralý záznam ve frontě, takže časté odregistrování a nová registrace objekt nezdvojí. Odregistrovat se lze i uvnitř `GameUpdate20Sec`.
+
+Viz: `Assets/Scripts/Utils/GameUpdates20Sec.cs`
 
 ---
 

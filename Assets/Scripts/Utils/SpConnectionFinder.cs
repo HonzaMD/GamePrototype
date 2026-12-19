@@ -273,7 +273,10 @@ namespace Assets.Scripts.Utils
             if (!connected)
             {
                 foreach (var n in nodes)
-                    n.AttachRigidBody(true, false);
+                {
+                    if (!n.HasActiveRB)
+                        n.AttachRigidBody(true, false);
+                }
             }
 
             for (int i = 0; i < nodes.Count -1; i++)

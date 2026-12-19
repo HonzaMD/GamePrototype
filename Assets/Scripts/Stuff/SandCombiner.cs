@@ -21,6 +21,8 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
 
     private int collapsingToken;
 
+    public int Active20SecToken { get; set; }
+
     private static readonly Vector2Int[] N4 = { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
 
     public bool IsFullCell => (SubCellFlags & SubCellFlags.FullEx) != 0;
@@ -256,7 +258,7 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
         }
     }
 
-    public void GameUpdate20Sec()
+    public void GameUpdate20Sec(float dt)
     {
         if (Collapsing)
             return;

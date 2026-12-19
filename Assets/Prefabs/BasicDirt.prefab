@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 688494805912994838}
   - component: {fileID: 3186552436626526341}
   - component: {fileID: 6347027227164104626}
+  - component: {fileID: 8584371689227705262}
   m_Layer: 0
   m_Name: BasicDirt
   m_TagString: Untagged
@@ -173,6 +174,7 @@ MonoBehaviour:
   Ksid: 51
   CellBlocking: 197376
   SubCellFlags: 0
+  alwaysMapMove: 0
   Settings: {fileID: 11400000, guid: fbca846f207e8bd458df5ed1a971fefe, type: 2}
 --- !u!114 &6347027227164104626
 MonoBehaviour:
@@ -184,5 +186,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8bd338edffea5a7468f831e154822649, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &8584371689227705262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688494805912994839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3f990f1c610ced40be43aaf20ee5f4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 

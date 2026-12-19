@@ -84,6 +84,7 @@
     <Compile Include="Assets\Scripts\Map\MapWorlds.cs" />
     <Compile Include="Assets\Scripts\Bases\EnergySettings.cs" />
     <Compile Include="Assets\Scripts\Bases\Placeable.cs" />
+    <Compile Include="Assets\Scripts\Bases\SpAutoConnects.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\TypePickerDrawer.cs" />
     <Compile Include="Assets\Scripts\Ai\Jump\JumpAutomaton.cs" />
     <Compile Include="Assets\Scripts\Map\Levels\LevelEmpty.cs" />

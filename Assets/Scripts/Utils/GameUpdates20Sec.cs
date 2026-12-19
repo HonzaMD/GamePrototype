@@ -17,30 +17,62 @@ namespace Assets.Scripts.Utils
         private const float Delta = 20;
         private const float MaxDelta = 25;
         
-        private readonly HashSet<IActiveObject20Sec> activeObjects = new();
-        private readonly Queue<(IActiveObject20Sec Obj, float Time)> workList = new();
+        // Token odlisi platny zaznam od zastaraleho: po Deactivate zustava zaznam ve fronte, dokud nevyprsi,
+        // a nova aktivace dostane jiny token, takze se objekt nezavola dvakrat.
+        private readonly struct Entry
+        {
+            public readonly IActiveObject20Sec Obj;
+            public readonly int Token;
+            public readonly float Time;
+            public readonly float LastTime;
+
+            public Entry(IActiveObject20Sec obj, int token, float time, float lastTime)
+            {
+                Obj = obj;
+                Token = token;
+                Time = time;
+                LastTime = lastTime;
+            }
+        }
+
+        private readonly Queue<Entry> workList = new();
+        private int activeCount;
+        private int lastToken;
         private float topTime;
 
 
         public void Activate(IActiveObject20Sec activeObject)
         {
-            if (activeObjects.Add(activeObject))
-            {
-                var now = Time.time;
-                topTime = Mathf.Max(now, topTime);
-                PlanEvent(activeObject, now);
-            }
+            if (activeObject.Active20SecToken != 0)
+                return;
+
+            lastToken++;
+            if (lastToken == 0)
+                lastToken = 1;
+            activeObject.Active20SecToken = lastToken;
+            activeCount++;
+
+            var now = Time.time;
+            topTime = Mathf.Max(now, topTime);
+            PlanEvent(activeObject, lastToken, now);
         }
 
-        private void PlanEvent(IActiveObject20Sec activeObject, float now)
+        private void PlanEvent(IActiveObject20Sec activeObject, int token, float now)
         {
-            float nextTime = Mathf.Min(now + MaxDelta, topTime + Delta / (activeObjects.Count + Delta * 20));
+            float nextTime = Mathf.Min(now + MaxDelta, topTime + Delta / (activeCount + Delta * 20));
             Assert.IsTrue(nextTime >= topTime);
             topTime = nextTime;
-            workList.Enqueue((activeObject, nextTime));
+            workList.Enqueue(new Entry(activeObject, token, nextTime, now));
         }
 
-        public void Deactivate(IActiveObject20Sec activeObject) => activeObjects.Remove(activeObject);
+        public void Deactivate(IActiveObject20Sec activeObject)
+        {
+            if (activeObject.Active20SecToken != 0)
+            {
+                activeObject.Active20SecToken = 0;
+                activeCount--;
+            }
+        }
 
 
         public void GameUpdate()
@@ -49,12 +81,15 @@ namespace Assets.Scripts.Utils
             topTime = Mathf.Max(now + MinDelta, topTime);
             while (workList.Count > 0 && workList.Peek().Time <= now)
             {
-                var pair = workList.Dequeue();
-                if (activeObjects.Contains(pair.Obj))
-                {
-                    pair.Obj.GameUpdate20Sec();
-                    PlanEvent(pair.Obj, now);
-                }
+                var e = workList.Dequeue();
+                if (e.Obj.Active20SecToken != e.Token)
+                    continue;
+
+                e.Obj.GameUpdate20Sec(now - e.LastTime);
+
+                // callback se mohl odregistrovat (i znovu zaregistrovat s novym tokenem)
+                if (e.Obj.Active20SecToken == e.Token)
+                    PlanEvent(e.Obj, e.Token, now);
             }
         }
 

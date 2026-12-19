@@ -131,6 +131,7 @@ GameObject:
   m_Component:
   - component: {fileID: 688494805912994838}
   - component: {fileID: 1379594005347536211}
+  - component: {fileID: 3699948076800847408}
   m_Layer: 0
   m_Name: HotBlock
   m_TagString: Untagged
@@ -163,7 +164,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 688494805912994839}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7749a419ad1973340872c9954628d880, type: 3}
+  m_Script: {fileID: 11500000, guid: b80c18dc4ca18f5499e2ed3408dae68a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   PosOffset: {x: 0, y: 0}
@@ -172,4 +173,17 @@ MonoBehaviour:
   Ksid: 39
   CellBlocking: 197376
   SubCellFlags: 0
+  alwaysMapMove: 0
   Settings: {fileID: 11400000, guid: 256c5b635653f1f428a5f6c305774bd3, type: 2}
+--- !u!114 &3699948076800847408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688494805912994839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3f990f1c610ced40be43aaf20ee5f4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

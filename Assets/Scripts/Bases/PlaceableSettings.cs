@@ -90,6 +90,9 @@ namespace Assets.Scripts.Bases
         public float SpCompressLimit = 1000f;
         [Tooltip("Limity pro staticke spoje mezi objekty: Ohyb")]
         public float SpMomentLimit = 1000f;
+        [Tooltip("Komponenta SpAutoConnects: pravdepodobnost za sekundu, ze se lezici objekt napoji na statickou fyziku")]
+        [Range(0f, 1f)]
+        public float SpAutoConnectProbability = 0.0165f;  // 1 - e^(-1/60): stredni doba 60 s
 
         [Header("Events")]
         public bool RecievesOnCollisionEnter;

@@ -31,6 +31,14 @@ namespace Assets.Scripts.Bases
         void MapRemovedStatic(Map.Map map, Placeable placeableSibling);
     }
 
+    /// <summary>
+    /// Vstup do Game.MovingObjects (aktivni RB) a odchod z nich, i pri Cleanup.
+    /// </summary>
+    public interface IHasMovingChanged
+    {
+        void MovingChanged(Placeable placeableSibling, bool moving);
+    }
+
     public interface IHasDirtFlagChange
     {
         void DirtFlagChange(Map.Map map, Vector2Int cellPos, MaterialChangeType changeType, Placeable placeableSibling);
@@ -98,6 +106,16 @@ namespace Assets.Scripts.Bases
             GetComponents(components);
             foreach (var c in components)
                 c.MapRemovedStatic(map, this);
+            components.Return();
+        }
+
+        protected internal override void MovingChanged(bool moving)
+        {
+            base.MovingChanged(moving);
+            var components = ListPool<IHasMovingChanged>.Rent();
+            GetComponents(components);
+            foreach (var c in components)
+                c.MovingChanged(this, moving);
             components.Return();
         }
 

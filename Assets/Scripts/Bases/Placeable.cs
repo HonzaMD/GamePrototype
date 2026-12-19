@@ -131,6 +131,10 @@ public class Placeable : Label, ILevelPlaceabe
     public virtual (float StretchLimit, float CompressLimit, float MomentLimit) SpLimits => (Settings.SpStretchLimit, Settings.SpCompressLimit, Settings.SpMomentLimit);
     protected virtual void AfterMapPlaced(Map map, bool goesFromInventory) { }
     protected virtual void MapPlacedStatic(Map map) { SetupCellSimMaterial(map, true); }
+    /// <summary>
+    /// Vstup do Game.MovingObjects (aktivni RB) a odchod z nich, i pri Cleanup.
+    /// </summary>
+    protected internal virtual void MovingChanged(bool moving) { }
     protected virtual void MapRemovedStatic(Map map) { SetupCellSimMaterial(map, false); }
     protected virtual void DirtFlagChange(Map map, Vector2Int cellPos, MaterialChangeType changeType) {  }
 

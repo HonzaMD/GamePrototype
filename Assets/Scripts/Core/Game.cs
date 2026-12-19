@@ -399,8 +399,21 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
     public void ActivateObject(IActiveObject20Sec o) => gameUpdates20Sec.Activate(o);
     public void DeactivateObject(IActiveObject20Sec o) => gameUpdates20Sec.Deactivate(o);
 
-    internal void AddMovingObject(Placeable p, Map map) => MovingObjects.Add(p, map);
-    internal void RemoveMovingObject(Placeable p) => MovingObjects.Remove(p);
+    internal void AddMovingObject(Placeable p, Map map)
+    {
+        bool wasMoving = p.IsInMovingObjects;
+        MovingObjects.Add(p, map);
+        if (!wasMoving)
+            p.MovingChanged(true);
+    }
+
+    internal void RemoveMovingObject(Placeable p)
+    {
+        if (!p.IsInMovingObjects)
+            return;
+        MovingObjects.Remove(p);
+        p.MovingChanged(false);
+    }
 
 
     private void Awake()
