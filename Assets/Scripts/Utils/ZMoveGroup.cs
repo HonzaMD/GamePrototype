@@ -24,7 +24,7 @@ namespace Assets.Scripts.Utils
             float newZ = (1 - cellZ) * Map.Map.CellSize.z;
             foreach (var p in group)
             {
-                if (p.CellBlocking.IsDoubleCell() || p.CellZ != cellZ || !p.IsFreeAtZ(newZ, ignored, group))
+                if (p.Settings.IsDoubleCell || p.CellZ != cellZ || !p.IsFreeAtZ(newZ, ignored, group))
                     return false;
             }
 

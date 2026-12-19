@@ -73,7 +73,7 @@ namespace Assets.Scripts.Ai
                 return false;   // mimo dosah
 
             float radius = Mathf.Max(Mathf.Min(ip.Size.x, ip.Size.y) * 0.5f, ThrowMinRadius);
-            bool doubleCell = ip.CellBlocking.IsDoubleCell();
+            bool doubleCell = ip.Settings.IsDoubleCell;
 
             for (int i = 0; i < 2; i++)
             {
@@ -102,7 +102,7 @@ namespace Assets.Scripts.Ai
             if (item == null)
                 return;
             var p = item.PlaceableC;
-            if (p.CellZ != cellZ && !p.CellBlocking.IsDoubleCell() && p.CanZMove(PlaneZ(cellZ), placeable))
+            if (p.CellZ != cellZ && !p.Settings.IsDoubleCell && p.CanZMove(PlaneZ(cellZ), placeable))
                 p.MoveZ(PlaneZ(cellZ), map);
         }
 

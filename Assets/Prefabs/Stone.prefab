@@ -49,8 +49,7 @@ MonoBehaviour:
   PlacedPosition: {x: -12345678, y: 12345678}
   Size: {x: 0.4, y: 0.4}
   Ksid: 9
-  CellBlocking: 0
-  SubCellFlags: 1
+  CellBlocking: 256
   Settings: {fileID: 11400000, guid: 684c41603e6cdcb48a7187e377d1c61e, type: 2}
 --- !u!1 &7309409275325710710
 GameObject:

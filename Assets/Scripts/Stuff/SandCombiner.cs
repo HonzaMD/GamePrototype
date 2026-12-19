@@ -16,6 +16,8 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
     public int L4;
 
     public Connectable MassTransferer;
+    // Pisek ma vlastni bity roviny (Sand, FullEx u plne bunky), CellBlocking se z nich sklada v RefreshCoordinates
+    public SubCellFlags SubCellFlags;
     private float mass;
     private Placeable massTarget;
 
@@ -31,6 +33,12 @@ public class SandCombiner : Placeable, ISimpleTimerConsumer, IActiveObject20Sec,
     int ISimpleTimerConsumer.ActiveTag { get => collapsingToken; set => collapsingToken = value; }
 
     public override float GetMass() => mass;
+
+    public override void RefreshCoordinates()
+    {
+        base.RefreshCoordinates();
+        CellBlocking = CellUtils.Combine(SubCellFlags, CellBlocking, transform.position.z);
+    }
 
     private void Awake()
     {

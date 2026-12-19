@@ -21,6 +21,8 @@ MonoBehaviour:
   Unseparable: 0
   AutoAtachRB: 0
   IsStatic: 1
+  IsDoubleCell: 1
+  StartsCellAligned: 1
   SecondaryMapIndex: 0
   IsTrigger: 0
   RecomputeBB: 0

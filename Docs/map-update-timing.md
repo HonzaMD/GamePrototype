@@ -60,8 +60,9 @@ přes `ZMoveGroup`).
 členství v `Game.MovingObjects` určuje jen aktivní RB, nezávisle na `IActiveObject`.
 
 **9. `IsInMovingObjects` strhává blokovací bity** (`AllFullEx` v `RefreshCoordinates`).
-To je pro pohyblivé objekty správně a zůstává. Postavy mají `SubCellFlags: Part`,
-takže je pro ně strhávání no-op.
+To je pro pohyblivé objekty správně a zůstává. `FullEx` nic automaticky nevrací: nastaví ho
+jen `Map.Add` typům se `Settings.StartsCellAligned`, které leží na mřížce. Postavy mají jen
+`Part`, takže je pro ně strhávání no-op.
 
 ## Řešení
 

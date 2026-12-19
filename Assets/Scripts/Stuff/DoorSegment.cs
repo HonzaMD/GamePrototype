@@ -64,9 +64,8 @@ namespace Assets.Scripts.Stuff
         public override void RefreshCoordinates()
         {
             base.RefreshCoordinates();
-            // otevrene dvere jsou mimo mapu, nesmi blokovat ani drzet pisek
-            if (IsFullyOpen)
-                CellBlocking = CellUtils.Combine(SubCellFlags.Free, CellBlocking, 0);
+            // otevrene dvere jsou mimo mapu, nesmi blokovat ani drzet pisek; zavrene blokuji castecne
+            CellBlocking = CellUtils.Combine(IsFullyOpen ? SubCellFlags.Free : SubCellFlags.Part, CellBlocking, transform.position.z);
         }
 
         private DoorSegment First

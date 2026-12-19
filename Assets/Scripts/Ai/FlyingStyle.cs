@@ -257,7 +257,7 @@ namespace Assets.Scripts.Ai
         {
             var half = Vector2.Max(placeable.Size * 0.5f - new Vector2(Skin, Skin), new Vector2(Skin, Skin));
             float z, halfZ;
-            if (placeable.CellBlocking.IsDoubleCell())
+            if (placeable.Settings.IsDoubleCell)
             {
                 z = (PlaneZ(0) + PlaneZ(1)) * 0.5f;
                 halfZ = (PlaneZ(1) - PlaneZ(0)) * 0.5f + PlaneHalfDepth;

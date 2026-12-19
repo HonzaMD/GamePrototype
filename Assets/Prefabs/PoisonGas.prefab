@@ -172,7 +172,6 @@ MonoBehaviour:
   Size: {x: 1, y: 1}
   Ksid: 38
   CellBlocking: 0
-  SubCellFlags: 0
   Settings: {fileID: 11400000, guid: cbe2211c180758640bf9c10f6d5d1c52, type: 2}
 --- !u!114 &1887904695436754393
 MonoBehaviour:
@@ -275,6 +274,5 @@ MonoBehaviour:
   Size: {x: 1, y: 1}
   Ksid: 0
   CellBlocking: 0
-  SubCellFlags: 0
   Settings: {fileID: 11400000, guid: 715aa7602f80e8748aa0b87c57243704, type: 2}
   Targets: 37

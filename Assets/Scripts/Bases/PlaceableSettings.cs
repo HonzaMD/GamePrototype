@@ -58,6 +58,10 @@ namespace Assets.Scripts.Bases
         public bool AutoAtachRB;
         [Tooltip("Pro objekty ktere se nikdy nehybaji, napr SpFixed")]
         public bool IsStatic;
+        [Tooltip("Zabira obe z roviny a mezi nimi neprechazi. Jinak se bity CellBlocking presouvaji do roviny podle z")]
+        public bool IsDoubleCell;
+        [Tooltip("Pri umisteni na mrizku bunek dostane FullEx (zarovnany na bunku). Pohyb ho odebere")]
+        public bool StartsCellAligned;
 
         [Header("Collision")]
         [Tooltip("Pokud je > 0, umisti se navic i do sekundarni mapy")]

@@ -29,12 +29,14 @@ public enum CellFlags
 {
     Free              = 0b0000,
 
-    Cell0     = SubCellFlags.Full << CellUtils.Cell0Shift,
+    // jednobitove hodnoty pred slozenymi: Unity inspektor pojmenuje jednobitovou hodnotu
+    // prvni deklarovanou polozkou, ktera ji obsahuje (Cell0 by jinak prekryl Cell0Part)
     Cell0Part = SubCellFlags.Part << CellUtils.Cell0Shift,
+    Cell0     = SubCellFlags.Full << CellUtils.Cell0Shift,
     Cell0Sand = SubCellFlags.Sand << CellUtils.Cell0Shift,
-    
-    Cell1     = SubCellFlags.Full << CellUtils.Cell1Shift,
+
     Cell1Part = SubCellFlags.Part << CellUtils.Cell1Shift,
+    Cell1     = SubCellFlags.Full << CellUtils.Cell1Shift,
     Cell1Sand = SubCellFlags.Sand << CellUtils.Cell1Shift,
 
     AllCells = Cell0 | Cell1,
@@ -50,7 +52,6 @@ public class Placeable : Label, ILevelPlaceabe
     public Vector2 Size = new Vector2(0.5f, 0.5f);
     public Ksid Ksid;
     public CellFlags CellBlocking;
-    public SubCellFlags SubCellFlags;
     [SerializeField, FormerlySerializedAs("AlwaysMapMove")]
     private bool alwaysMapMove;
     // index v Game.MovingObjects, -1 = neregistrovany
@@ -91,10 +92,29 @@ public class Placeable : Label, ILevelPlaceabe
         if (Settings.IsOBB || Settings.RecomputeBB)
             RefreshBounds(Settings.BBPosOffset, Settings.BBSize, pos);
         PlacedPosition = pos.XY() + PosOffset;
-        if (SubCellFlags != SubCellFlags.Free)
-            CellBlocking = CellUtils.Combine(SubCellFlags, CellBlocking, pos.z);
+        if (!Settings.IsDoubleCell)
+            CellBlocking = CellBlocking.MoveToPlane(pos.z);
+        // FullEx nic automaticky nevraci, nastavuje ho jen umisteni na mrizku (Map.Add)
         if (IsInMovingObjects)
             CellBlocking = CellBlocking & ~CellFlags.AllFullEx;
+    }
+
+    /// <summary>
+    /// Lezi objekt na mrizce bunek? Roh BB na rohu bunky a natoceni kolem Z po 90° (u neCtvercovych po 180°).
+    /// Ostatni osy rotace ma RB zamcene.
+    /// </summary>
+    internal bool IsOnCellGrid(Vector2 mapOffset, float maxShift, float maxAngle)
+    {
+        var corner = (PlacedPosition - mapOffset) * Map.CellSize2dInv;
+        var shift = Vector2.Scale(corner - new Vector2(Mathf.Round(corner.x), Mathf.Round(corner.y)), Map.CellSize2d);
+        if (Mathf.Abs(shift.x) > maxShift || Mathf.Abs(shift.y) > maxShift)
+            return false;
+
+        var size = Settings.IsOBB || Settings.RecomputeBB ? Settings.BBSize : Size;
+        float step = Mathf.Abs(size.x - size.y) < 0.01f ? 90f : 180f;
+        var right = transform.right;
+        float angle = Mathf.Atan2(right.y, right.x) * Mathf.Rad2Deg;
+        return Mathf.Abs(angle - Mathf.Round(angle / step) * step) <= maxAngle;
     }
 
     private void RefreshBounds(Vector3 offset, Vector3 size, Vector3 pos)
@@ -331,7 +351,7 @@ public class Placeable : Label, ILevelPlaceabe
         {
             case DensityMode.BoundingBox:
                 {
-                    int doublecell = CellBlocking.IsDoubleCell() ? 2 : 1;
+                    int doublecell = settings.IsDoubleCell ? 2 : 1;
                     float vol = Size.x * Size.y * Mathf.Min(Size.x, Size.y) * doublecell;
                     return vol * settings.Density;
                 }
@@ -618,7 +638,7 @@ public class Placeable : Label, ILevelPlaceabe
                 continue;
 
             float distSq = (p.Center - cellCenter).sqrMagnitude;
-            int tier = p.SubCellFlags == SubCellFlags.Free ? 3
+            int tier = p.Settings.IsDoubleCell ? 3
                      : (p.transform.position.z < 0.25f ? 2 : 1);
 
             const float eps = 1e-6f;

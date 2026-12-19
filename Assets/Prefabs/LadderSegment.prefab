@@ -50,7 +50,6 @@ MonoBehaviour:
   Size: {x: 0.06, y: 0.06}
   Ksid: 3
   CellBlocking: 0
-  SubCellFlags: 0
   Settings: {fileID: 11400000, guid: a0a04475dd99a194ebb6989793ba557c, type: 2}
 --- !u!1 &5049582938039759328
 GameObject:
@@ -102,7 +101,6 @@ MonoBehaviour:
   Size: {x: 0.06, y: 0.06}
   Ksid: 3
   CellBlocking: 0
-  SubCellFlags: 0
   Settings: {fileID: 11400000, guid: a0a04475dd99a194ebb6989793ba557c, type: 2}
 --- !u!1 &5136070163731910090
 GameObject:
@@ -345,8 +343,7 @@ MonoBehaviour:
   PlacedPosition: {x: -12345678, y: 12345678}
   Size: {x: 0.1, y: 0.5}
   Ksid: 4
-  CellBlocking: 0
-  SubCellFlags: 1
+  CellBlocking: 256
   Settings: {fileID: 11400000, guid: fcfae4a0e2c76b744b379398791b4c49, type: 2}
 --- !u!65 &3128015058585467677
 BoxCollider:

@@ -52,8 +52,7 @@ MonoBehaviour:
   PlacedPosition: {x: -12345678, y: 12345678}
   Size: {x: 0.4, y: 0.4}
   Ksid: 12
-  CellBlocking: 0
-  SubCellFlags: 1
+  CellBlocking: 256
   Settings: {fileID: 11400000, guid: fa03421bf9edf8b42889d545652ed15e, type: 2}
 --- !u!54 &8798010282438559145
 Rigidbody:

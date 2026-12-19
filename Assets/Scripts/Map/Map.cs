@@ -65,6 +65,8 @@ namespace Assets.Scripts.Map
                     return;
                 }
                 p.RefreshCoordinates();
+                if (p.Settings.StartsCellAligned && p.IsOnCellGrid(mapOffset, 0.01f, 1f))
+                    p.CellBlocking = p.CellBlocking.WithFullEx();
 
                 if (p.Settings.SecondaryMapIndex != SecondaryMap.None)
                 {

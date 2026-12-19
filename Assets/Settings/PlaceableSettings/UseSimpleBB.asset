@@ -17,3 +17,5 @@ MonoBehaviour:
   Mass: 0
   Density: 1000
   DensityMode: 0
+  IsDoubleCell: 0
+  StartsCellAligned: 1

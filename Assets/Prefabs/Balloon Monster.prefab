@@ -656,7 +656,6 @@ MonoBehaviour:
   Size: {x: 0.8, y: 0.06}
   Ksid: 3
   CellBlocking: 0
-  SubCellFlags: 0
   AlwaysMapMove: 0
   Settings: {fileID: 11400000, guid: a0a04475dd99a194ebb6989793ba557c, type: 2}
 --- !u!1 &2673477538007109580
@@ -1123,7 +1122,6 @@ MonoBehaviour:
   Size: {x: 1.5, y: 1.5}
   Ksid: 59
   CellBlocking: 65792
-  SubCellFlags: 0
   AlwaysMapMove: 1
   Settings: {fileID: 11400000, guid: ee3d8e74a171c9f428dc70153035f12b, type: 2}
 --- !u!114 &1836981892346754207
