@@ -407,7 +407,7 @@ namespace Assets.Scripts.Core.Inventory
 
         private void OnMouseDown(MouseDownEvent evt)
         {
-            if (evt.button != 0 || itemDragDropManipulator.Down())
+            if (evt.button != 0 || itemDragDropManipulator.Down(evt.mousePosition))
                 return;
 
             var target = evt.target as VisualElement;
@@ -610,6 +610,7 @@ namespace Assets.Scripts.Core.Inventory
         /// Drag - tah se stisknutym tlacitkem, pusteni presouva;
         /// SetCount - tah za cislo poctu v bunce nastavuje limit, pusteni prepne do Sticky;
         /// Sticky - vec se vozi bez stisknuteho tlacitka, klik (az pusteni) presouva, klik mimo platny cil jen rusi.
+        /// Cislo tazene veci v jeji bunce ukazuje pod mysi limit, stisk na nem vraci do SetCount od tohoto limitu.
         /// Kolecko v Drag a Sticky meni limit po 1 (Shift po 10). Limit plati jen pro tento presun.
         /// Nad max skoci limit na 1.
         /// </summary>
@@ -618,6 +619,7 @@ namespace Assets.Scripts.Core.Inventory
             private enum Phase { None, Drag, SetCount, Sticky }
 
             private const float ClickDistanceSqr = 50;     // mensi posun mysi je klik, ne tah
+            private const string NumHoverClass = "InventoryNumHover";   // :hover pod capture mysi nefunguje
 
             private Phase phase;
             private Inventory inventory;
@@ -631,7 +633,8 @@ namespace Assets.Scripts.Core.Inventory
             private Vector2 setCountPos;
             private Vector2 lastMousePos;
             private int setCountMax;
-            private UiLabel setCountLabel;  // cislo v bunce, behem SetCount ukazuje limit
+            private UiLabel setCountLabel;  // cislo v bunce, behem SetCount (a v Sticky pod mysi) ukazuje limit
+            private bool numHover;
             private bool stickyPressed;
 
             public bool Enabled => phase != Phase.None;
@@ -654,17 +657,62 @@ namespace Assets.Scripts.Core.Inventory
                 captured = evt.currentTarget as VisualElement;
                 if (setCount && slot.CountInside > 0)
                 {
-                    phase = Phase.SetCount;
                     setCountLabel = evt.target as UiLabel;
-                    setCountMax = slot.CountInside;
-                    setCountStart = setCountMax;
-                    setCountPos = evt.mousePosition;
-                    limit = setCountMax;
+                    StartSetCount(slot.CountInside, slot.CountInside, evt.mousePosition);
                 }
                 else
                 {
                     StartDrag(Phase.Drag, evt.mousePosition);
                 }
+            }
+
+            private void StartSetCount(int start, int max, Vector2 mousePosition)
+            {
+                phase = Phase.SetCount;
+                setCountMax = max;
+                setCountStart = start;
+                setCountPos = mousePosition;
+                limit = start;
+                SetNumHover(true);
+            }
+
+            // Sticky: stisk na cisle tazene veci znovu nastavuje limit, od posledne nastaveneho.
+            private bool TryRestartSetCount(Vector2 mousePosition)
+            {
+                int countInside = inventory.FindSlot(key).CountInside;
+                if (setCountLabel == null || countInside <= 0 || !setCountLabel.worldBound.Contains(mousePosition))
+                    return false;
+                visualizer.itemDragElement.transform.position = Vector3.left * 500;
+                selectItem = false;     // pusteni bez zmeny vraci do Sticky, ne klik na bunku
+                StartSetCount(LimitOnNum(countInside), countInside, mousePosition);
+                return true;
+            }
+
+            private int LimitOnNum(int countInside) => limit > 0 ? Mathf.Min(limit, countInside) : countInside;
+
+            // Sticky: cislo pod mysi se zvetsi a ukazuje limit misto poctu
+            private void UpdateNumHover(Vector2 mousePosition)
+            {
+                if (setCountLabel == null)
+                    return;
+                bool hover = inventory.FindSlot(key).CountInside > 0 && setCountLabel.worldBound.Contains(mousePosition);
+                if (hover != numHover)
+                    SetNumHover(hover);
+                else if (hover)
+                    ShowNum();      // limit muze zmenit kolecko
+            }
+
+            private void SetNumHover(bool hover)
+            {
+                numHover = hover;
+                setCountLabel.EnableInClassList(NumHoverClass, hover);
+                ShowNum();
+            }
+
+            private void ShowNum()
+            {
+                int countInside = inventory.FindSlot(key).CountInside;
+                setCountLabel.text = NumberToString.Convert(numHover ? LimitOnNum(countInside) : countInside);
             }
 
             private void StartDrag(Phase dragPhase, Vector2 mousePosition)
@@ -690,6 +738,8 @@ namespace Assets.Scripts.Core.Inventory
                     UpdateSetCount(mousePosition);
                     return;
                 }
+                if (phase == Phase.Sticky)
+                    UpdateNumHover(mousePosition);
                 visualizer.itemDragElement.transform.position = mousePosition;
                 int moveCount = CountMove(mousePosition, out _, out _, out _);
                 SetBorderColor(visualizer.itemDragElement, moveCount > 0 ? dropAllowedColor : dropBlockedColor);
@@ -751,11 +801,12 @@ namespace Assets.Scripts.Core.Inventory
             }
 
             // True = mys patri manipulatoru (Sticky ceka na pusteni), dalsi zpracovani se preskoci.
-            public bool Down()
+            public bool Down(Vector2 mousePosition)
             {
                 if (phase != Phase.Sticky)
                     return false;
-                stickyPressed = true;
+                if (!TryRestartSetCount(mousePosition))
+                    stickyPressed = true;
                 return true;
             }
 
@@ -764,7 +815,7 @@ namespace Assets.Scripts.Core.Inventory
                 switch (phase)
                 {
                     case Phase.SetCount:
-                        setCountLabel.text = NumberToString.Convert(inventory.FindSlot(key).CountInside);
+                        SetNumHover(false);     // v Sticky ho podle mysi zase zapne UpdateNumHover
                         if (selectItem)
                         {
                             RequestAccess();    // jen klik na cislo - jako klik na bunku
@@ -816,8 +867,6 @@ namespace Assets.Scripts.Core.Inventory
 
             public void Cancel()
             {
-                if (phase == Phase.SetCount)
-                    setCountLabel.text = NumberToString.Convert(inventory.FindSlot(key).CountInside);
                 if (Enabled)
                     Cleanup();
             }
@@ -833,6 +882,8 @@ namespace Assets.Scripts.Core.Inventory
                 captured.ReleaseMouse();
                 phase = Phase.None;
                 limit = 0;
+                if (setCountLabel != null)
+                    SetNumHover(false);
                 setCountLabel = null;
                 visualizer.itemDragElement.transform.position = Vector3.left * 500;
             }
