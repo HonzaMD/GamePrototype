@@ -65,8 +65,7 @@ namespace Assets.Scripts.Map
                     return;
                 }
                 p.RefreshCoordinates();
-                if (p.Settings.StartsCellAligned && p.IsOnCellGrid(mapOffset, 0.01f, 1f))
-                    p.CellBlocking = p.CellBlocking.WithFullEx();
+                RefreshFullEx(p);
 
                 if (p.Settings.SecondaryMapIndex != SecondaryMap.None)
                 {
@@ -172,6 +171,16 @@ namespace Assets.Scripts.Map
 
 
 
+        // FullEx ma StartsCellAligned objekt, ktery se nehybe a lezi presne na mrizce. Jine misto FullEx nemeni.
+        private void RefreshFullEx(Placeable p)
+        {
+            if (!p.Settings.StartsCellAligned)
+                return;
+            p.CellBlocking = !p.IsInMovingObjects && p.IsOnCellGrid(mapOffset, 0.01f, 1f)
+                ? p.CellBlocking.WithFullEx()
+                : p.CellBlocking & ~CellFlags.AllFullEx;
+        }
+
         public void Move(Placeable p)
         {
             if (!p.IsMapPlaced)
@@ -186,6 +195,7 @@ namespace Assets.Scripts.Map
             var pos2Old = new Vector2(p.Size.x * CellSize2dInv.x + posOld.x, p.Size.y * CellSize2dInv.y + posOld.y);
 
             p.RefreshCoordinates();
+            RefreshFullEx(p);
 
             if (p.Settings.IsOBB)
             {

@@ -168,6 +168,9 @@ namespace Assets.Scripts.Bases
                 Disconnect(false);
                 ClearActiveRbIfNeeded(MyObj);
                 ClearActiveRbIfNeeded(OtherObj);
+                // po odpojeni RB (fyzika s nami uz nebojuje), pred AddSpNode (SP si pamatuje Center)
+                MyObj.TryAlignToCell();
+                OtherObj.TryAlignToCell();
 
                 AddNode1();
                 AddNodeAndEdge();

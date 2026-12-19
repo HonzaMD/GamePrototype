@@ -59,10 +59,11 @@ přes `ZMoveGroup`).
 **8. Kontrakt `IActiveObject` placeable nebyl vynucený.** Řešeno rozpojením —
 členství v `Game.MovingObjects` určuje jen aktivní RB, nezávisle na `IActiveObject`.
 
-**9. `IsInMovingObjects` strhává blokovací bity** (`AllFullEx` v `RefreshCoordinates`).
-To je pro pohyblivé objekty správně a zůstává. `FullEx` nic automaticky nevrací: nastaví ho
-jen `Map.Add` typům se `Settings.StartsCellAligned`, které leží na mřížce. Postavy mají jen
-`Part`, takže je pro ně strhávání no-op.
+**9. `IsInMovingObjects` strhává blokovací bity** (`AllFullEx` v `Map.RefreshFullEx`).
+`FullEx` nastavuje i strhává jen `Map.Add`/`Map.Move` (`RefreshFullEx`, hned po `RefreshCoordinates`,
+aby `Move` změnu viděl): typy se `Settings.StartsCellAligned` ho mají právě tehdy, když se nehýbou
+a leží přesně na mřížce. Při vstupu do SP je `RbJoint.SetupSp` → `Placeable.TryAlignToCell`
+zarovná (do 0,1 m a 10°), pokud nemají RB.
 
 ## Řešení
 

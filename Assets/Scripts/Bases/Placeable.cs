@@ -94,27 +94,64 @@ public class Placeable : Label, ILevelPlaceabe
         PlacedPosition = pos.XY() + PosOffset;
         if (!Settings.IsDoubleCell)
             CellBlocking = CellBlocking.MoveToPlane(pos.z);
-        // FullEx nic automaticky nevraci, nastavuje ho jen umisteni na mrizku (Map.Add)
-        if (IsInMovingObjects)
-            CellBlocking = CellBlocking & ~CellFlags.AllFullEx;
+        // FullEx resi Map.RefreshFullEx
     }
 
     /// <summary>
-    /// Lezi objekt na mrizce bunek? Roh BB na rohu bunky a natoceni kolem Z po 90° (u neCtvercovych po 180°).
-    /// Ostatni osy rotace ma RB zamcene.
+    /// Lezi objekt na mrizce bunek? Roh BB na rohu bunky a natoceni kolem Z na nasobek 90°.
     /// </summary>
     internal bool IsOnCellGrid(Vector2 mapOffset, float maxShift, float maxAngle)
     {
-        var corner = (PlacedPosition - mapOffset) * Map.CellSize2dInv;
-        var shift = Vector2.Scale(corner - new Vector2(Mathf.Round(corner.x), Mathf.Round(corner.y)), Map.CellSize2d);
-        if (Mathf.Abs(shift.x) > maxShift || Mathf.Abs(shift.y) > maxShift)
-            return false;
+        var (shift, angle) = CellGridDeviation(mapOffset);
+        return Mathf.Abs(shift.x) <= maxShift && Mathf.Abs(shift.y) <= maxShift && Mathf.Abs(angle) <= maxAngle;
+    }
 
-        var size = Settings.IsOBB || Settings.RecomputeBB ? Settings.BBSize : Size;
-        float step = Mathf.Abs(size.x - size.y) < 0.01f ? 90f : 180f;
+    /// <summary>
+    /// Odchylka od mrizky: pootoceni kolem Z na nejblizsi nasobek 90° a posun rohu BB na roh bunky po tomto pootoceni.
+    /// Ostatni osy rotace ma RB zamcene.
+    /// </summary>
+    private (Vector2 Shift, float Angle) CellGridDeviation(Vector2 mapOffset)
+    {
         var right = transform.right;
         float angle = Mathf.Atan2(right.y, right.x) * Mathf.Rad2Deg;
-        return Mathf.Abs(angle - Mathf.Round(angle / step) * step) <= maxAngle;
+        float quarters = Mathf.Round(angle / 90f);
+        float angleDelta = quarters * 90f - angle;
+
+        Vector2 size = Size;
+        if (Settings.IsOBB || Settings.RecomputeBB)
+        {
+            size = Settings.BBSize;
+            if (((int)quarters & 1) != 0)
+                size = new Vector2(size.y, size.x);
+        }
+
+        // rotace kolem stredu stred nemeni, roh tedy staci spocitat pro zarovnanou velikost
+        var corner = (Center - size * 0.5f - mapOffset) * Map.CellSize2dInv;
+        var shift = Vector2.Scale(new Vector2(Mathf.Round(corner.x), Mathf.Round(corner.y)) - corner, Map.CellSize2d);
+        return (shift, angleDelta);
+    }
+
+    private const float MaxAlignShift = 0.1f;
+    private const float MaxAlignAngle = 10f;
+
+    /// <summary>
+    /// Pred vstupem do SP zarovna StartsCellAligned objekt, ktery je blizko mrizky. FullEx mu da Map.Move.
+    /// Jen bez RB: s RbLabelem ho drzi RB vazba (nebo ruka) a transform neni jeho.
+    /// </summary>
+    internal void TryAlignToCell()
+    {
+        if (SpNodeIndex != 0 || !Settings.StartsCellAligned || HasRB || !IsMapPlaced
+            || (CellBlocking & CellFlags.AllFullEx) != 0)
+            return;
+
+        var map = GetMap();
+        var (shift, angle) = CellGridDeviation(map.mapOffset);
+        if (Mathf.Abs(shift.x) > MaxAlignShift || Mathf.Abs(shift.y) > MaxAlignShift || Mathf.Abs(angle) > MaxAlignAngle)
+            return;
+
+        transform.RotateAround(Center3D, Vector3.forward, angle);
+        transform.position += (Vector3)shift;
+        KinematicMove(map);
     }
 
     private void RefreshBounds(Vector3 offset, Vector3 size, Vector3 pos)
