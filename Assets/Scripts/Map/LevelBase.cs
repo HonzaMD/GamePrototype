@@ -24,6 +24,7 @@ namespace Assets.Scripts.Map
         private ILevelPlaceabe treeTrunk;
         private ILevelPlaceabe basicDirt;
         private ILevelPlaceabe dirtElSrc;
+        private ILevelPlaceabe grass;
         private readonly HashSet<Vector2Int> doorCells = new(); // pismenka dveri, ktera uz patri nejake oblasti
 
         private void InitPlaceableCache(PrefabsStore prefabsStore, List<Placeable> toConnect)
@@ -32,6 +33,7 @@ namespace Assets.Scripts.Map
             treeTrunk = new TreePlacer(prefabsStore.TreeTrunk);
             basicDirt = new ConnectSpPlacer(prefabsStore.BasicDirt, toConnect);
             dirtElSrc = new ConnectSpPlacer(prefabsStore.DirtElSrc, toConnect);
+            grass = new SecondPhasePlacer(prefabsStore.Grass); // hlina pod ni musi byt postavena a v SP
             doorCells.Clear();
         }
 
@@ -55,13 +57,19 @@ namespace Assets.Scripts.Map
                 {
                     Vector2 pos = ToWorld(x, y);
 
-                    var p = PlaceableFromChar(ch, prefabsStore, x, y, buildMode);
+                    var (p, planes) = PlaceableFromChar(ch, prefabsStore, x, y, buildMode);
                     if (p != null)
                     {
-                        if (p.SecondPhase)
-                            delayed.Add((p, pos));
-                        else
-                            yield return (p, pos);
+                        for (int plane = 0; plane < 2; plane++)
+                        {
+                            if (((int)planes & (1 << plane)) == 0)
+                                continue;
+                            var pos3 = pos.AddZ(plane * Map.CellSize.z);
+                            if (p.SecondPhase)
+                                delayed.Add((p, pos3));
+                            else
+                                yield return (p, pos3);
+                        }
                     }
 
                     x++;
@@ -83,33 +91,47 @@ namespace Assets.Scripts.Map
             return pos + levelRootPos;
         }
 
-        private ILevelPlaceabe PlaceableFromChar(char ch, PrefabsStore prefabsStore, int x, int y, LvlBuildMode buildMode)
+        /// <summary>
+        /// Roviny Z, do kterych se vec z pismenka umisti (P0 z = 0, P1 z = CellSize.z, Both = dva objekty).
+        /// Jine roviny nez P0 jen pro veci, ktere to podporuji (placer musi cist pos.z).
+        /// </summary>
+        [Flags]
+        private enum Planes
+        {
+            P0 = 1,
+            P1 = 2,
+            Both = P0 | P1,
+        }
+
+        private (ILevelPlaceabe, Planes) PlaceableFromChar(char ch, PrefabsStore prefabsStore, int x, int y, LvlBuildMode buildMode)
         {
             if (buildMode != LvlBuildMode.All && ch != 'H')
-                return null;
+                return (null, Planes.P0);
 
             switch (ch)
             {
-                case 'H': return prefabsStore.Block;
-                case ' ': return null;
+                case 'H': return (prefabsStore.Block, Planes.P0);
+                case ' ': return (null, Planes.P0);
                 case 'L':
-                case 'R': return SearchLadder(ch, x, y, prefabsStore);
+                case 'R': return (SearchLadder(ch, x, y, prefabsStore), Planes.P1);
                 case 'O':
-                case 'P': return SearchRope(ch, x, y);
-                case 'd': return SearchDoor(ch, x, y);
-                case 'm': return prefabsStore.SmallMonster;
-                case 'o': return prefabsStore.WallFollower;
-                case 'b': return prefabsStore.BalloonMonster;
-                case 'f': return prefabsStore.ButterFlyMonster;
-                case 's': return prefabsStore.Stone;
-                case '*': return prefabsStore.PointLight;
-                case 'A': return prefabsStore.Character;
-                case 'G': return prefabsStore.PoisonGas;
-                case 'F': return hotBlock;
-                case 'T': return treeTrunk;
-                case 'D': return basicDirt;
-                case 'E': return dirtElSrc;
-                case '#': return prefabsStore.SandCombinerFull;
+                case 'P': return (SearchRope(ch, x, y), Planes.P1);
+                case 'd': return (SearchDoor(ch, x, y), Planes.Both);
+                case 'm': return (prefabsStore.SmallMonster, Planes.P0);
+                case 'o': return (prefabsStore.WallFollower, Planes.P0);
+                case 'b': return (prefabsStore.BalloonMonster, Planes.P0);
+                case 'f': return (prefabsStore.ButterFlyMonster, Planes.P0);
+                case 's': return (prefabsStore.Stone, Planes.P0);
+                case '*': return (prefabsStore.PointLight, Planes.P0);
+                case 'A': return (prefabsStore.Character, Planes.P0);
+                case 'G': return (prefabsStore.PoisonGas, Planes.P0);
+                case 'F': return (hotBlock, Planes.P0);
+                case 'T': return (treeTrunk, Planes.P0);
+                case 'D': return (basicDirt, Planes.P0);
+                case 'E': return (dirtElSrc, Planes.P0);
+                case '#': return (prefabsStore.SandCombinerFull, Planes.P0);
+                case 'g': return (grass, Planes.P0);
+                case 'r': return (grass, Planes.P1);
                 default: throw new InvalidOperationException("Nezname pismeno");
             }
         }
@@ -119,7 +141,7 @@ namespace Assets.Scripts.Map
             if (!SearchLongItem(ch, ch == 'L', x, y, out var start, out var end))
                 return null;
 
-            return new LadderPlacer(start, end, Map.CellSize.z);
+            return new LadderPlacer(start, end);
         }
 
         private ILevelPlaceabe SearchRope(char ch, int x, int y)
@@ -127,7 +149,7 @@ namespace Assets.Scripts.Map
             if (!SearchLongItem(ch, ch == 'O', x, y, out var start, out var end))
                 return null;
 
-            return new RopePlacer(start, end, Map.CellSize.z, start.x != end.x);
+            return new RopePlacer(start, end, start.x != end.x);
         }
 
         // Oblast = sousedici pismenka (i diagonalne). Dvere vedou podel jejiho delsiho rozmeru (ctverec = svisle):
@@ -247,28 +269,27 @@ namespace Assets.Scripts.Map
 
         private char GetChar(int x, int y) => (x < 0 || y < 0 || x >= Data[0].Length || y >= Data.Length) ? ' ' : Data[Data.Length - y - 1][x];
 
+        // Zebrik v rovine pos.z
         private class LadderPlacer : ILevelPlaceabe
         {
             private readonly Vector2 start;
             private readonly Vector2 end;
-            private readonly float z;
 
-            public LadderPlacer(Vector2 start, Vector2 end, float z)
+            public LadderPlacer(Vector2 start, Vector2 end)
             {
                 this.start = start;
                 this.end = end;
-                this.z = z;
             }
 
             void ILevelPlaceabe.Instantiate(Map map, Transform parent, Vector3 pos)
             {
-                PlankSegment.AddToMap(map, Game.Instance.PrefabsStore.LadderSegment, parent, start.AddZ(z), end.AddZ(z));
+                PlankSegment.AddToMap(map, Game.Instance.PrefabsStore.LadderSegment, parent, start.AddZ(pos.z), end.AddZ(pos.z));
             }
             bool ILevelPlaceabe.SecondPhase => true;
             Placeable ILevelPlaceabe.Prototype => throw new NotSupportedException();
         }
 
-        // Dvoje samostatne dvere, v kazde rovine jedny
+        // Jedny dvere v rovine pos.z
         private class DoorPlacer : ILevelPlaceabe
         {
             private readonly Vector2 start;
@@ -282,31 +303,29 @@ namespace Assets.Scripts.Map
 
             void ILevelPlaceabe.Instantiate(Map map, Transform parent, Vector3 pos)
             {
-                DoorSegment.AddToMap(map, parent, start.AddZ(0), end.AddZ(0));
-                DoorSegment.AddToMap(map, parent, start.AddZ(Map.CellSize.z), end.AddZ(Map.CellSize.z));
+                DoorSegment.AddToMap(map, parent, start.AddZ(pos.z), end.AddZ(pos.z));
             }
             bool ILevelPlaceabe.SecondPhase => true;
             Placeable ILevelPlaceabe.Prototype => throw new NotSupportedException();
         }
 
+        // Lano v rovine pos.z
         private class RopePlacer : ILevelPlaceabe
         {
             private readonly Vector2 start;
             private readonly Vector2 end;
-            private readonly float z;
             private readonly bool fixEnd;
 
-            public RopePlacer(Vector2 start, Vector2 end, float z, bool fixEnd)
+            public RopePlacer(Vector2 start, Vector2 end, bool fixEnd)
             {
                 this.start = start;
                 this.end = end;
-                this.z = z;
                 this.fixEnd = fixEnd;
             }
 
             void ILevelPlaceabe.Instantiate(Map map, Transform parent, Vector3 pos)
             {
-                RopeSegment.AddToMap(map, parent, start.AddZ(z), end.AddZ(z), fixEnd);
+                RopeSegment.AddToMap(map, parent, start.AddZ(pos.z), end.AddZ(pos.z), fixEnd);
             }
             bool ILevelPlaceabe.SecondPhase => true;
             Placeable ILevelPlaceabe.Prototype => throw new NotSupportedException();
@@ -330,6 +349,26 @@ namespace Assets.Scripts.Map
                 trunk.Plant(map);
             }
             Placeable ILevelPlaceabe.Prototype => prototype;
+        }
+
+        // Obycejny prefab, ale az po prvni fazi a ConnectSpNeighbors
+        private class SecondPhasePlacer : ILevelPlaceabe
+        {
+            private readonly Placeable prototype;
+
+            public SecondPhasePlacer(Placeable prototype)
+            {
+                this.prototype = prototype;
+            }
+
+            public bool SecondPhase => true;
+            Placeable ILevelPlaceabe.Prototype => prototype;
+
+            public void Instantiate(Map map, Transform parent, Vector3 pos)
+            {
+                var p = GameObject.Instantiate(prototype, parent);
+                p.LevelPlaceAfterInstanciate(map, pos);
+            }
         }
 
         private class ConnectSpPlacer : ILevelPlaceabe

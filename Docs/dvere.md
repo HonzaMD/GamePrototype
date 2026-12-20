@@ -11,7 +11,7 @@ Dveře jsou řada `DoorSegment` (jako žebřík), propojená SP jointy a obousm�
 ## V levelu
 - Písmenko `d` (`LevelBase.SearchDoor`). Sousedící písmenka, i diagonálně, tvoří jednu oblast, tedy jedno místo dveří. Dvoje různé dveře proto musí mít mezi sebou mezeru.
 - Dveře vedou podél delšího rozměru oblasti (čtverec a jedno písmenko = svisle): podél od hrany k hraně krajních buněk, napříč středem buňky. Posunuté řady dají šikmé dveře.
-- Na každé místo se postaví dvoje samostatné dveře, v rovině 0 a 0,5. Otevírají se každé zvlášť.
+- Na každé místo se postaví dvoje samostatné dveře, v rovině 0 a 0,5 (`d` vrací `Planes.Both`, `DoorPlacer` staví jedny dveře v rovině `pos.z`). Otevírají se každé zvlášť.
 - Collider segmentu má hloubku 0,44, aby mezi rovinami zbyla mezera 0,06. `SpConnectionFinder` spojuje objekty do 0,05, s hloubkou 0,45 by o spojení obojích dveří rozhodovalo zaokrouhlení.
 
 ## Přestavba ze žebříku (`Stuff/Converter.cs`)

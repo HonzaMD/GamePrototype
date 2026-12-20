@@ -93,6 +93,33 @@ namespace Assets.Scripts.Bases
             SetupRb2(j);
         }
 
+        /// <summary>
+        /// SP, kdyz je jedna strana staticka a obe muzou pustit aktivni RB. Jinak RB (FixedJoint).
+        /// Uz pripojeny RB joint, ktery do SP nejde, nechava byt.
+        /// </summary>
+        public void SetupAny()
+        {
+            if (CanSetupSp())
+            {
+                SetupSp();
+            }
+            else if (state == State.None)
+            {
+                // s pohyblivou stranou se hybe i druha, kinematicke RB by ji drzelo na miste
+                if (MyObj.HasActiveRB != OtherObj.HasActiveRB)
+                {
+                    var still = MyObj.HasActiveRB ? OtherObj : MyObj;
+                    if (!still.HasRB && !still.IsStatic)
+                        still.AttachRigidBody(true, false);
+                }
+                SetupRb();
+            }
+        }
+
+        private bool CanSetupSp() => (IsSpStatic(MyObj) || IsSpStatic(OtherObj)) && CanClearActiveRb(MyObj) && CanClearActiveRb(OtherObj);
+
+        private static bool IsSpStatic(Placeable p) => p.SpNodeIndex != 0 || p.Ksid.IsChildOfOrEq(Ksid.SpFixed);
+
         internal void SetupRb()
         {
             SetupRb1();

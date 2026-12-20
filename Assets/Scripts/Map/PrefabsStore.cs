@@ -46,4 +46,6 @@ public class PrefabsStore : ScriptableObject
     public Placeable Shit;
     public Placeable GoldenGravel;
     public DoorSegment DoorSegment;
+    public Placeable Grass;
+    public Placeable GrassCutOff;
 }

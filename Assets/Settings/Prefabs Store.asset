@@ -80,3 +80,6 @@ MonoBehaviour:
     type: 3}
   DoorSegment: {fileID: 2125296113061867701, guid: cd4bdfba0a670f74b97b50ea32709e1c,
     type: 3}
+  Grass: {fileID: 711946592201788285, guid: 6c7d3596bb2b53341bf09effe9f883eb, type: 3}
+  GrassCutOff: {fileID: 711946592201788285, guid: 37e594b8421816b47b37b9aae8f24404,
+    type: 3}

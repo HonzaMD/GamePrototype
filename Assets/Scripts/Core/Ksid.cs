@@ -86,6 +86,9 @@ namespace Assets.Scripts.Core
         DamagedByPoison,
         DamagedByAcid,
         DamagedByAllContact,
+        Grass,
+        GrassLive,
+        GrassCutOff,
     }
 
     public static class KsidX

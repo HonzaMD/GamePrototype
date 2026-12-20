@@ -84,6 +84,7 @@
     <Compile Include="Assets\Scripts\Map\MapWorlds.cs" />
     <Compile Include="Assets\Scripts\Bases\EnergySettings.cs" />
     <Compile Include="Assets\Scripts\Bases\Placeable.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\GlobalWind.cs" />
     <Compile Include="Assets\Scripts\Bases\SpAutoConnects.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\TypePickerDrawer.cs" />
     <Compile Include="Assets\Scripts\Ai\Jump\JumpAutomaton.cs" />
@@ -104,6 +105,7 @@
     <Compile Include="Assets\Scripts\Map\Visibility\DCManager.cs" />
     <Compile Include="Assets\Scripts\Bases\StaticBehaviour.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\Utils.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\GrassSettings.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\Menu.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\InvariantValidator.cs" />
     <Compile Include="Assets\Scripts\Bases\RbJoint.cs" />
@@ -127,6 +129,7 @@
     <Compile Include="Assets\Scripts\Bases\StickyBase.cs" />
     <Compile Include="Assets\Scripts\Utils\ExposureMaskPass.cs" />
     <Compile Include="Assets\Scripts\Core\KsidDependencies.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\WindMaterials.cs" />
     <Compile Include="Assets\Scripts\Core\InputController.cs" />
     <Compile Include="Assets\Scripts\Stuff\LightVariantRegion.cs" />
     <Compile Include="Assets\Scripts\Map\PrefabsStore.cs" />
@@ -146,6 +149,7 @@
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.Throw.cs" />
     <Compile Include="Assets\Scripts\Bases\KillAfterThrow.cs" />
     <Compile Include="Assets\Scripts\Core\MousePicker.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\GrassRoots.cs" />
     <Compile Include="Assets\Scripts\Stuff\Converter.cs" />
     <Compile Include="Assets\Scripts\Map\MapSecondary.cs" />
     <Compile Include="Assets\Scripts\Stuff\PlankSegment.cs" />
@@ -159,6 +163,7 @@
     <Compile Include="Assets\Scripts\EditorExtensions\EnergyCostDrawer.cs" />
     <Compile Include="Assets\Scripts\Map\CellSims\CellSimJobs.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\SpecialInventoryPickup.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\GrassVisual.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\Announcer.cs" />
     <Compile Include="Assets\Scripts\Map\Visibility\Cell.cs" />
     <Compile Include="Assets\Scripts\EditorExtensions\KsidTableModel.cs" />
@@ -224,6 +229,7 @@
     <Compile Include="Assets\Scripts\Core\Highlight\HighlightOutlinePass.cs" />
     <Compile Include="Assets\Scripts\Ai\Rules\RoamRule.cs" />
     <Compile Include="Assets\Scripts\Core\Inventory\Inventory.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\GrassMeshGenerator.cs" />
     <Compile Include="Assets\Scripts\Stuff\TreeSettings.cs" />
     <Compile Include="Assets\Scripts\Stuff\TouchDebugger.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\SpDataManager.cs" />
