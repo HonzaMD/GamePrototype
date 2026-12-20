@@ -294,13 +294,23 @@ namespace Assets.Scripts.Bases
 
         public static void ApplyContactDamage(Label dealerLabel, Label targetLabel, Vector3 hitPosition)
         {
-            if (dealerLabel.KsidGet.IsChildOf(Ksid.DealsContactDamage)
-                && targetLabel.KsidGet.IsChildOf(Ksid.DamagedByContact))
+            if (dealerLabel.KsidGet.IsChildOf(Ksid.DealsContactDamage) && targetLabel.KsidGet.IsChildOf(Ksid.DamagedByContact))
             {
                 var settings = dealerLabel.GetSettings();
                 if (settings != null && settings.ContactDmgPerFrame > 0)
                 {
-                    targetLabel.Hit(Ksid.DamagedByContact, settings.ContactDmgPerFrame, hitPosition);
+                    if (dealerLabel.KsidGet.IsChildOf(Ksid.DealsHeatDamage) && targetLabel.KsidGet.IsChildOf(Ksid.DamagedByHeat))
+                    {
+                        targetLabel.Hit(Ksid.DamagedByHeat, settings.ContactDmgPerFrame, hitPosition);
+                    }
+                    else if (dealerLabel.KsidGet.IsChildOf(Ksid.DealsPoisonDamage) && targetLabel.KsidGet.IsChildOf(Ksid.DamagedByPoison))
+                    {
+                        targetLabel.Hit(Ksid.DamagedByPoison, settings.ContactDmgPerFrame, hitPosition);
+                    }
+                    else if (dealerLabel.KsidGet.IsChildOf(Ksid.DealsAcidDamage) && targetLabel.KsidGet.IsChildOf(Ksid.DamagedByAcid))
+                    {
+                        targetLabel.Hit(Ksid.DamagedByAcid, settings.ContactDmgPerFrame, hitPosition);
+                    }
                 }
             }
         }

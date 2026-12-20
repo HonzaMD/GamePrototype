@@ -79,6 +79,13 @@ namespace Assets.Scripts.Core
         Convertable,
         SpecialInvPickup,
         ThinWall,
+        DealsHeatDamage,
+        DealsPoisonDamage,
+        DealsAcidDamage,
+        DamagedByHeat,
+        DamagedByPoison,
+        DamagedByAcid,
+        DamagedByAllContact,
     }
 
     public static class KsidX
