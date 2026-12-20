@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 135183a27e1751a4d925ba95565b69a9, type: 3}
+  m_Name: BranchSettings
+  m_EditorClassIdentifier: 
+  Seed: 1
+  VariantCount: 8
+  Length: {x: 0.6, y: 0.8}
+  Radius: 0.11
+  StemSegments: {x: 3, y: 5}
+  KinkAngle: {x: 3, y: 8}
+  StemRadius: {x: 0.008, y: 0.0018}
+  StemSides: 6
+  StemSubdiv: 2
+  LeafCount: {x: 16, y: 22}
+  LeafStart: 0.101
+  LeafEnd: 0.966
+  LeafDensity: 0.818
+  Phyllotaxis: 137.5
+  PhyllotaxisJitter: 12
+  LeafAngle: {x: 40, y: 60.5}
+  LeafLength: {x: 0.8, y: 1}
+  TipLeafScale: 0.147
+  LeafSizeJitter: 0.1
+  Petiole: 0.12
+  LeafWidth: 0.656
+  WidestAt: 0.706
+  EdgeWaves: 2.5
+  EdgeWaveAmp: 0.08
+  Channel: 0.25
+  Arch: {x: 5, y: 20}
+  TipCurl: {x: 25, y: 60}
+  LeafTwist: 20
+  LeafSegments: 10
+  WindBoundsMargin: 0.3

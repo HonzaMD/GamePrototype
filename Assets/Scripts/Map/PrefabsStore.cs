@@ -48,4 +48,5 @@ public class PrefabsStore : ScriptableObject
     public DoorSegment DoorSegment;
     public Placeable Grass;
     public Placeable GrassCutOff;
+    public Placeable Branch;
 }

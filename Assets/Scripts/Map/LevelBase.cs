@@ -132,6 +132,7 @@ namespace Assets.Scripts.Map
                 case '#': return (prefabsStore.SandCombinerFull, Planes.P0);
                 case 'g': return (grass, Planes.P0);
                 case 'r': return (grass, Planes.P1);
+                case 't': return (prefabsStore.Branch, Planes.P1);
                 default: throw new InvalidOperationException("Nezname pismeno");
             }
         }

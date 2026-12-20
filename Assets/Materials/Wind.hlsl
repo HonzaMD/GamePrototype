@@ -38,18 +38,24 @@ float3 w_rotateFromTo(float3 a, float3 b, float3 v)
     return v * c + cross(k, v) + k * (dot(k, v) / max(1.0 + c, 1e-4));
 }
 
+// Poryv v bodě posWS: 0..1, vlny šumu putující po směru větru.
+float WindGust(float3 posWS, float time)
+{
+    float3 dir = _WindDirection.xyz;
+    float gustSize = max(_WindGust.y, 0.01);
+    float along = dot(posWS, dir);
+    float side = dot(posWS, float3(-dir.z, 0.0, dir.x));
+    return w_noise1((along - time * _WindGust.x) / gustSize + w_noise1(side / gustSize) * 3.0);
+}
+
 // Vychýlení větrem ve world space pro bod RootWS (kořen stébla / pivot listu).
 // Rand 0..1 rozfázuje třepetání mezi stébly, FlutterFreq je frekvence třepetání [Hz].
 float3 WindOffsetWS(float3 rootWS, float rand, float time, float strength, float flutterFreq)
 {
     float3 dir = _WindDirection.xyz;
     float s = _WindDirection.w * strength;
-    float gustSize = max(_WindGust.y, 0.01);
-
-    // poryvy: vlny šumu putující po směru větru
     float along = dot(rootWS, dir);
-    float side = dot(rootWS, float3(-dir.z, 0.0, dir.x));
-    float g = w_noise1((along - time * _WindGust.x) / gustSize + w_noise1(side / gustSize) * 3.0);
+    float g = WindGust(rootWS, time);
     float lean = s * (1.0 - _WindGust.z + _WindGust.z * 2.0 * g);
 
     // třepetání: rychlé, každé stéblo ve vlastní fázi, silnější v poryvu
@@ -61,6 +67,14 @@ float3 WindOffsetWS(float3 rootWS, float rand, float time, float strength, float
 
     float3 perp = float3(-dir.z, 0.0, dir.x);
     return dir * (lean + flA * 0.6) + perp * flB;
+}
+
+// otočí v kolem jednotkové osy axis o úhel angle [rad]
+float3 w_rotateAxis(float3 v, float3 axis, float angle)
+{
+    float s, c;
+    sincos(angle, s, c);
+    return v * c + cross(axis, v) * s + axis * (dot(axis, v) * (1.0 - c));
 }
 
 // Ohne bod kolem kořene: vychýlení roste s kvadrátem vzdálenosti od kořene,
