@@ -51,6 +51,7 @@ namespace Assets.Scripts.EditorExtensions
         private float[] colX = { 0 };
 
         private struct PendingDropdown { public KsidTableAxis Axis; public int At; public bool Replace; public Vector2 ScreenPos; }
+        private const string ShowDropdownCommand = "KsidTableShowDropdown";
         private PendingDropdown? pendingDropdown;
 
         private static GUIStyle cellStyle, inheritedStyle, colHeaderStyle, rowHeaderStyle, cornerStyle, errorStyle;
@@ -293,8 +294,7 @@ namespace Assets.Scripts.EditorExtensions
                 : new Rect(colX[count] - scroll.x + 2, 1, AddButtonSize, HeaderHeight - 2);
             if (GUI.Button(add, new GUIContent("+", isRows ? "Přidat řádek" : "Přidat sloupec"), EditorStyles.miniButton))
             {
-                pendingDropdown = new PendingDropdown { Axis = axis, At = count, ScreenPos = GUIUtility.GUIToScreenPoint(add.position) };
-                Repaint();
+                RequestDropdown(new PendingDropdown { Axis = axis, At = count, ScreenPos = GUIUtility.GUIToScreenPoint(add.position) });
             }
 
             GUI.EndClip();
@@ -512,8 +512,7 @@ namespace Assets.Scripts.EditorExtensions
 
             void Dropdown(int at, bool replace)
             {
-                pendingDropdown = new PendingDropdown { Axis = axis, At = at, Replace = replace, ScreenPos = screenPos };
-                Repaint();
+                RequestDropdown(new PendingDropdown { Axis = axis, At = at, Replace = replace, ScreenPos = screenPos });
             }
 
             menu.AddItem(new GUIContent(isRows ? "Vložit nad…" : "Vložit vlevo…"), false, () => Dropdown(i, false));
@@ -545,23 +544,35 @@ namespace Assets.Scripts.EditorExtensions
             Repaint();
         }
 
-        // Otevira se az v Layoutu dalsiho OnGUI, mimo clip a mimo callback menu.
+        // PopupWindow.Show ukonci OnGUI pres ExitGUI, takze nesmi bezet v Layoutu ani Repaintu (rozbil by GUILayout).
+        // Z callbacku menu zas nejde prepocitat pozice. Proto vlastni command event.
+        private void RequestDropdown(PendingDropdown dropdown)
+        {
+            pendingDropdown = dropdown;
+            EditorApplication.delayCall += () =>
+            {
+                if (this != null)
+                    SendEvent(EditorGUIUtility.CommandEvent(ShowDropdownCommand));
+            };
+        }
+
         private void ShowPendingDropdown(Event e)
         {
-            if (e.type != EventType.Layout || pendingDropdown is not PendingDropdown p)
+            if (e.type != EventType.ExecuteCommand || e.commandName != ShowDropdownCommand || pendingDropdown is not PendingDropdown p)
                 return;
             pendingDropdown = null;
+            e.Use();
             var m = model;
-            var items = ((Ksid[])Enum.GetValues(typeof(Ksid))).Where(k => !m.ContainsKey(p.Axis, k));
+            var items = ((Ksid[])Enum.GetValues(typeof(Ksid))).Where(k => k != Ksid.Unknown && !m.ContainsKey(p.Axis, k));
             var pos = GUIUtility.ScreenToGUIPoint(p.ScreenPos);
-            new KsidDropdown(items, k =>
+            PopupWindow.Show(new Rect(pos.x, pos.y, 220, 0), new KsidDropdown(items, null, k =>
             {
                 if (p.Replace)
                     m.ReplaceKey(p.Axis, p.At, k);
                 else
                     m.InsertKey(p.Axis, p.At, k);
                 Repaint();
-            }).Show(new Rect(pos.x, pos.y, 220, 0));
+            }));
         }
 
         // ---------- klavesnice ----------

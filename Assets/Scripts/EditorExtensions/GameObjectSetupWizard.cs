@@ -7,6 +7,7 @@ using System.Reflection;
 using Assets.Scripts.Ai;
 using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
+using Assets.Scripts.EditorExtensions;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -279,7 +280,12 @@ public class GameObjectSetupWizard : EditorWindow
     private void DrawKsid()
     {
         Section("Ksid");
-        ksid = (Ksid)EditorGUILayout.EnumPopup("Ksid", ksid);
+        var rect = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), new GUIContent("Ksid"));
+        KsidDropdown.Button(rect, ksid, false, k =>
+        {
+            ksid = k;
+            Repaint();
+        });
         if (ksid == Ksid.Unknown)
             EditorGUILayout.HelpBox("Ksid je Unknown.", MessageType.Warning);
         if (sourcePrototype != null && GetKsid(sourcePrototype) == ksid)
