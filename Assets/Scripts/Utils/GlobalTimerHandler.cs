@@ -26,13 +26,21 @@ namespace Assets.Scripts.Utils
 
         public void Plan(float delta, Action<Label> action, Label liveObj)
         {
-            int objTag = StoreTags(liveObj);
+            if (!TryStoreTags(liveObj, out int objTag))
+                return;
             activeEvents.Add(tag, (liveObj, objTag));
             Game.Instance.Timer.Plan(timerAction, delta, action, tag);
         }
 
-        private int StoreTags(Label liveObj)
+        private bool TryStoreTags(Label liveObj, out int objTag)
         {
+            if (!liveObj.IsAlive)
+            {
+                Debug.LogError($"Planujes event na mrtvy objekt {liveObj.name}", liveObj);
+                objTag = 0;
+                return false;
+            }
+
             tag++;
             if (!activeObjects.TryGetValue(liveObj, out var objInfo))
             {
@@ -44,7 +52,8 @@ namespace Assets.Scripts.Utils
                 activeObjects[liveObj] = (objInfo.objTag, objInfo.count + 1);
             }
 
-            return objInfo.objTag;
+            objTag = objInfo.objTag;
+            return true;
         }
 
         public void ObjectDied(Label obj) => activeObjects.Remove(obj);
@@ -87,7 +96,8 @@ namespace Assets.Scripts.Utils
 
             public void Plan(float delta, Action<Label, T1, T2> action, Label liveObj, T1 p1, T2 p2)
             {
-                int objTag = parent.StoreTags(liveObj);
+                if (!parent.TryStoreTags(liveObj, out int objTag))
+                    return;
                 activeEvents.Add(parent.tag, (liveObj, objTag, p1, p2));
                 Game.Instance.Timer.Plan(timerAction, delta, action, parent.tag);
             }
@@ -114,7 +124,8 @@ namespace Assets.Scripts.Utils
 
             public void Plan(float delta, Action<Label, T1, T2, T3> action, Label liveObj, T1 p1, T2 p2, T3 p3)
             {
-                int objTag = parent.StoreTags(liveObj);
+                if (!parent.TryStoreTags(liveObj, out int objTag))
+                    return;
                 activeEvents.Add(parent.tag, (liveObj, objTag, p1, p2, p3));
                 Game.Instance.Timer.Plan(timerAction, delta, action, parent.tag);
             }

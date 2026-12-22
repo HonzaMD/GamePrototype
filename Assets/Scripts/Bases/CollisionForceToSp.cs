@@ -16,8 +16,9 @@ public class CollisionForceToSp : MonoBehaviour
             TransferForce(collision, otherLabel);
 
             Placeable myLabel = GetComponent<Label>().PlaceableC;
-            if (myLabel) 
-            { 
+            // callback chodi i po smrti: predchozi kolize ze stejneho kroku nas mohla zabit (ThrowAndConvert)
+            if (myLabel && myLabel.IsAlive)
+            {
                 ApplyDamage(collision, myLabel, otherLabel);
                 RaiseEnterEvents(collision, myLabel, otherLabel);
             }
@@ -31,7 +32,7 @@ public class CollisionForceToSp : MonoBehaviour
             TransferForce(collision, otherLabel);
 
             Placeable myLabel = GetComponent<Label>().PlaceableC;
-            if (myLabel)
+            if (myLabel && myLabel.IsAlive)
             {
                 ApplyContactDamage(collision, myLabel, otherLabel);
                 RaiseStayEvents(collision, myLabel, otherLabel);
