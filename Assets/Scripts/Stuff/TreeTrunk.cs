@@ -2,6 +2,7 @@ using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
 using Assets.Scripts.Core.StaticPhysics;
 using Assets.Scripts.Map;
+using Assets.Scripts.Stuff.Vegetation;
 using Assets.Scripts.Utils;
 using System.Collections.Generic;
 using UnityEngine;
@@ -78,6 +79,19 @@ namespace Assets.Scripts.Stuff
         private static readonly List<TreeTrunk> roots = new List<TreeTrunk>();
         private static readonly List<RbJoint> fruitJoints = new List<RbJoint>();
         private int fruitTick;
+        private int lastBranchTarget = -1; // -1 = jeste nepocitano
+
+        // Listnata vetev (Ksid.Branch) vyrusta pod nahodnym uhlem BranchAngleFrom..To vlevo nebo vpravo od segmentu, BranchEndOffset pred jeho koncem
+        private struct BranchSpot
+        {
+            public TreeTrunk Segment;
+            public float Side; // -1 vlevo, 1 vpravo
+        }
+
+        private static readonly List<BranchSpot> branchSpots = new List<BranchSpot>();
+        private static readonly List<Label> branches = new List<Label>();
+        private static readonly RaycastHit[] branchHits = new RaycastHit[16];
+        private static readonly Collider[] branchOverlaps = new Collider[16];
 
         protected override void AfterMapPlaced(Map.Map map, bool goesFromInventory)
         {
@@ -142,6 +156,7 @@ namespace Assets.Scripts.Stuff
             IsUnderground = false;
             myBranch = null;
             fruitTick = 0;
+            lastBranchTarget = -1;
             if (thicknessLevel > 1)
             {
                 thicknessLevel = 1;
@@ -179,10 +194,10 @@ namespace Assets.Scripts.Stuff
             if (SegmentCount < TreeSettings.MaxSegments)
                 TryGrow();
 
-            if (TreeSettings.FruitPrefab != null && ++fruitTick >= TreeSettings.FruitTickInterval)
+            if ((TreeSettings.FruitPrefab != null || TreeSettings.BranchPrefab != null) && ++fruitTick >= TreeSettings.FruitTickInterval)
             {
                 fruitTick = 0;
-                TryGrowFruit();
+                TryGrowFruitAndBranches();
             }
 
             if (isGrowing)
@@ -401,6 +416,8 @@ namespace Assets.Scripts.Stuff
 
             // Umisti na mapu
             newTrunk.Init(map);
+            if (!underground)
+                DropCollidingBranches(newTrunk);
 
             // Propoj statickou fyzikou s parentem
             var rbj = parentTrunk.CreateRbJoint(newTrunk);
@@ -427,33 +444,44 @@ namespace Assets.Scripts.Stuff
 
         // Plody
 
-        private void TryGrowFruit()
+        private void TryGrowFruitAndBranches()
         {
             var map = GetMap();
-            fruitCandidates.Clear();
-            roots.Clear();
-            fruitJoints.Clear();
+            ClearTreeInfo();
             int aboveGround = 0;
             float totalWeight = 0f;
 
-            CollectFruitInfo(this, map, ref aboveGround, ref totalWeight);
+            CollectTreeInfo(this, map, ref aboveGround, ref totalWeight);
             int elements = GetRootElements(map);
 
-            if (totalWeight > 0f && Random.value < GetFruitChance(aboveGround, fruitJoints.Count, elements))
+            if (TreeSettings.FruitPrefab != null)
             {
-                CreateFruit(PickFruitSegment(totalWeight), map);
-                PayForFruit(map);
+                if (totalWeight > 0f && Random.value < GetFruitChance(aboveGround, fruitJoints.Count, elements))
+                {
+                    CreateFruit(PickFruitSegment(totalWeight), map);
+                    PayForFruit(map);
+                }
+
+                if (fruitJoints.Count > 0 && Random.value < GetFruitActivateChance(elements))
+                    TryActivateFruit(map);
             }
 
-            if (fruitJoints.Count > 0 && Random.value < GetFruitActivateChance(elements))
-                TryActivateFruit(map);
+            if (TreeSettings.BranchPrefab != null)
+                UpdateBranches(map, aboveGround, elements);
 
+            ClearTreeInfo();
+        }
+
+        private static void ClearTreeInfo()
+        {
             fruitCandidates.Clear();
             roots.Clear();
             fruitJoints.Clear();
+            branchSpots.Clear();
+            branches.Clear();
         }
 
-        private void CollectFruitInfo(TreeTrunk node, Map.Map map, ref int aboveGround, ref float totalWeight)
+        private void CollectTreeInfo(TreeTrunk node, Map.Map map, ref int aboveGround, ref float totalWeight)
         {
             if (node.IsUnderground)
             {
@@ -462,6 +490,11 @@ namespace Assets.Scripts.Stuff
             else
             {
                 aboveGround++;
+                int occupied = CollectBranches(node);
+                if ((occupied & 1) == 0)
+                    branchSpots.Add(new BranchSpot { Segment = node, Side = -1f });
+                if ((occupied & 2) == 0)
+                    branchSpots.Add(new BranchSpot { Segment = node, Side = 1f });
                 if (TryGetFruitJoint(node, out var fruitJoint))
                 {
                     fruitJoints.Add(fruitJoint);
@@ -480,7 +513,7 @@ namespace Assets.Scripts.Stuff
             var child = node.FirstChild;
             while (child != null)
             {
-                CollectFruitInfo(child, map, ref aboveGround, ref totalWeight);
+                CollectTreeInfo(child, map, ref aboveGround, ref totalWeight);
                 child = child.NextSibling;
             }
         }
@@ -651,6 +684,192 @@ namespace Assets.Scripts.Stuff
                 if (paying == 0 || cellSim.GetElement(cell) > 0)
                     cellSim.AddElement(cell, -share);
             }
+        }
+
+        // Listnate vetve
+
+        // Pod cilem pridava, nad cilem s hysterezi shazuje; vzdy max jedna za tick a jen kdyz padne hod.
+        // Cil se za jedno vyhodnoceni zmeni nejvys o 1 (krivka je u malo elementu prudka). Prvni cil vychazi z poctu vetvi.
+        private void UpdateBranches(Map.Map map, int aboveGround, int elements)
+        {
+            var s = TreeSettings;
+            int last = lastBranchTarget >= 0 ? lastBranchTarget : branches.Count;
+            int target = Mathf.Clamp(s.GetBranchTarget(aboveGround, elements), last - 1, last + 1);
+            lastBranchTarget = target;
+
+            if (branches.Count < target)
+            {
+                if (Random.value < s.BranchGrowChance)
+                    TryGrowBranch(map);
+            }
+            else if (branches.Count > target * s.BranchDropMargin + 2f && Random.value < s.BranchDropChance)
+            {
+                DropBranch(branches[Random.Range(0, branches.Count)]);
+            }
+        }
+
+        // Vetev = pripojeny RbJoint na Ksid.Branch, stejne jako plod.
+        // Vraci obsazene strany segmentu: bit 0 = vlevo, bit 1 = vpravo (podle smeru vetve proti ose).
+        private static int CollectBranches(TreeTrunk node)
+        {
+            int occupied = 0;
+            var axis = node.myCollider.transform.up;
+            var right = new Vector3(axis.y, -axis.x, 0f);
+            var t = node.ParentForConnections;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                if (t.GetChild(i).TryGetComponent(out RbJoint j) && j.IsConnected && j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Branch))
+                {
+                    var branch = j.OtherObj;
+                    branches.Add(branch);
+                    occupied |= Vector3.Dot(branch.transform.up, right) >= 0f ? 2 : 1;
+                }
+            }
+            return occupied;
+        }
+
+        // Nahodne misto z volnych: vybrane misto, ktere neprojde, se vyradi a losuje se znovu
+        private void TryGrowBranch(Map.Map map)
+        {
+            float length = GetBranchLength();
+            Physics.SyncTransforms();
+            while (branchSpots.Count > 0)
+            {
+                int index = Random.Range(0, branchSpots.Count);
+                var spot = branchSpots[index];
+                if (spot.Segment.GetBranchPlace(spot.Side, out var start, out var dir) && IsBranchFree(spot.Segment, start, dir, length))
+                {
+                    CreateBranch(spot.Segment, start, dir, map);
+                    return;
+                }
+                branchSpots[index] = branchSpots[branchSpots.Count - 1];
+                branchSpots.RemoveAt(branchSpots.Count - 1);
+            }
+        }
+
+        // Koren vetve je na povrchu segmentu: primka vetve pak nezasahne primeho potomka (je tensi a vede o BranchAngleFrom..To jinam)
+        private bool GetBranchPlace(float side, out Vector3 start, out Vector3 dir)
+        {
+            start = default;
+            dir = default;
+            if (!GetCapsule(out var center, out var axis, out float halfLength, out float radius))
+                return false;
+            var s = TreeSettings;
+            var sideDir = new Vector3(axis.y, -axis.x, 0f) * side;
+            start = center + axis * (halfLength - s.BranchEndOffset) + sideDir * radius;
+            float angle = Random.Range(s.BranchAngleFrom, s.BranchAngleTo);
+            dir = Quaternion.Euler(0f, 0f, -angle * side) * axis;
+            return true;
+        }
+
+        private const float BranchRootProbe = 0.005f;
+
+        // Primka vetve nesmi nic protnout, krome jinych listnatych vetvi a segmentu, ze ktereho roste.
+        // Raycast nevidi collider, ve kterem zacina - koren se proto testuje zvlast malou kouli.
+        private static bool IsBranchFree(TreeTrunk segment, Vector3 start, Vector3 dir, float length)
+        {
+            var game = Game.Instance;
+            int mask = game.CollisionLayaerMask | game.SmallObjsCollisionMask;
+
+            int count = Physics.RaycastNonAlloc(start, dir, branchHits, length, mask, QueryTriggerInteraction.Ignore);
+            bool free = count < branchHits.Length;
+            for (int i = 0; i < count; i++)
+            {
+                if (free)
+                    free = !IsBranchObstacle(branchHits[i].collider, segment);
+                branchHits[i] = default;
+            }
+            if (!free)
+                return false;
+
+            count = Physics.OverlapSphereNonAlloc(start, BranchRootProbe, branchOverlaps, mask, QueryTriggerInteraction.Ignore);
+            free = count < branchOverlaps.Length;
+            for (int i = 0; i < count; i++)
+            {
+                if (free)
+                    free = !IsBranchObstacle(branchOverlaps[i], segment);
+                branchOverlaps[i] = null;
+            }
+            return free;
+        }
+
+        private static bool IsBranchObstacle(Collider c, TreeTrunk segment)
+        {
+            if (!Label.TryFind(c.transform, out var l))
+                return true;
+            l = l.KillableLabel();
+            return !l || (l != segment && !l.KsidGet.IsChildOfOrEq(Ksid.Branch));
+        }
+
+        private void CreateBranch(TreeTrunk segment, Vector3 start, Vector3 dir, Map.Map map)
+        {
+            var branch = TreeSettings.BranchPrefab.CreateWithotInit(LevelGroup, start);
+            branch.transform.rotation = Quaternion.FromToRotation(Vector3.up, dir);
+            branch.Init(map);
+            segment.CreateRbJoint(branch).SetupAny();
+        }
+
+        private static void DropBranch(Label branch) => branch.DisconnectConnectables(ConnectableType.Physics);
+
+        // Novy segment shodi vetve, do kterych vrostl - stejny test primky jako pri rustu vetve.
+        // Vetve rodice primeho potomka neprotnou (koren je na povrchu rodice a vedou o BranchAngleFrom..To jinam).
+        private void DropCollidingBranches(TreeTrunk trunk)
+        {
+            var s = TreeSettings;
+            if (s.BranchPrefab == null || !trunk.GetCapsule(out var center, out var axis, out float halfLength, out float radius))
+                return;
+
+            // kandidati: vetve, jejichz kapsle se segmentu dotyka
+            var a = axis * Mathf.Max(0f, halfLength - radius);
+            int mask = 1 << s.BranchPrefab.gameObject.layer;
+            int count = Physics.OverlapCapsuleNonAlloc(center - a, center + a, radius, branchOverlaps, mask, QueryTriggerInteraction.Ignore);
+            if (count > 0)
+                Physics.SyncTransforms(); // collider noveho segmentu jeste neni ve fyzice
+            for (int i = 0; i < count; i++)
+            {
+                if (Label.TryFind(branchOverlaps[i].transform, out var l))
+                {
+                    l = l.KillableLabel();
+                    if (l && l.KsidGet.IsChildOfOrEq(Ksid.Branch) && CrossesBranch(trunk.myCollider, l))
+                        DropBranch(l);
+                }
+                branchOverlaps[i] = null;
+            }
+        }
+
+        private static bool CrossesBranch(Collider trunkCollider, Label branch)
+        {
+            var start = branch.transform.position;
+            if ((trunkCollider.ClosestPoint(start) - start).sqrMagnitude < 1e-8f)
+                return true; // koren uvnitr segmentu
+            var visual = branch.GetComponentInChildren<BranchVisual>();
+            float length = visual != null ? visual.Length : 0.8f;
+            return trunkCollider.Raycast(new Ray(start, branch.transform.up), out _, length);
+        }
+
+        // Kapsle segmentu ve world space (mesh i collider jsou na child objektu, osa = jeho y)
+        private bool GetCapsule(out Vector3 center, out Vector3 axis, out float halfLength, out float radius)
+        {
+            if (myCollider is not CapsuleCollider cap)
+            {
+                center = axis = default;
+                halfLength = radius = 0f;
+                return false;
+            }
+            var t = cap.transform;
+            var scale = t.lossyScale;
+            center = t.TransformPoint(cap.center);
+            axis = t.up;
+            halfLength = cap.height * 0.5f * Mathf.Abs(scale.y);
+            radius = cap.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+            return true;
+        }
+
+        // Test se dela na nejdelsi variantu vetve
+        private float GetBranchLength()
+        {
+            var visual = TreeSettings.BranchPrefab.GetComponentInChildren<BranchVisual>(true);
+            return visual != null && visual.Settings != null ? visual.Settings.Length.y : 0.8f;
         }
 
         private void DisableCollider()

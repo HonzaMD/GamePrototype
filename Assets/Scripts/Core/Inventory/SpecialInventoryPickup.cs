@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Bases;
+using Assets.Scripts.Stuff;
 using Assets.Scripts.Utils;
 using System.Collections.Generic;
 using UnityEngine;
@@ -43,6 +44,7 @@ namespace Assets.Scripts.Core.Inventory
             if (group.Count > MaxTrunks)
                 return false;
 
+            DetachFruitsAndBranches(group);
             SplitToStorable(group, inventory);
             if (group.Count == 0)
                 return false;
@@ -77,6 +79,28 @@ namespace Assets.Scripts.Core.Inventory
                     group.RemoveAt(i);
             }
         }
+
+        // Plody a listnate vetve (Ksid z prefabu v TreeSettings) zustanou ve svete, jinak by kmen nesel ulozit
+        private static void DetachFruitsAndBranches(List<Placeable> group)
+        {
+            var rbjs = ListPool<RbJoint>.Rent();
+            foreach (var p in group)
+            {
+                if (p is not TreeTrunk trunk || trunk.TreeSettings == null)
+                    continue;
+                var s = trunk.TreeSettings;
+                p.ParentForConnections.GetComponentsInLevel1Children(rbjs);
+                foreach (var rbj in rbjs)
+                {
+                    if (rbj.IsConnected && (IsProtoKsid(rbj.OtherObj, s.FruitPrefab) || IsProtoKsid(rbj.OtherObj, s.BranchPrefab)))
+                        rbj.Disconnect();
+                }
+                rbjs.Clear();
+            }
+            rbjs.Return();
+        }
+
+        private static bool IsProtoKsid(Placeable p, Placeable prefab) => prefab != null && p.Ksid.IsChildOfOrEq(prefab.Ksid);
 
         private static void SplitToStorable(List<Placeable> group, Inventory inventory)
         {

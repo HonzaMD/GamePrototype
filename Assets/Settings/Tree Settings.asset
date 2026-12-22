@@ -48,3 +48,14 @@ MonoBehaviour:
   FruitGap: 0.1
   FruitActivateBaseChance: 0.01
   FruitMonsterRadius: 12
+  BranchPrefab: {fileID: 711946592201788285, guid: 04218b40903cde44bbf4375e5507c82b,
+    type: 3}
+  BranchGrowChance: 0.5
+  BranchDropChance: 0.01
+  BranchesAtZero: 0.1
+  BranchesAtRef: 2
+  BranchRefElements: 30
+  BranchDropMargin: 1.3
+  BranchAngleFrom: 15
+  BranchAngleTo: 30
+  BranchEndOffset: 0.1

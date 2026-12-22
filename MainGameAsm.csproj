@@ -148,9 +148,9 @@
     <Compile Include="Assets\Scripts\Ai\Jump\JumpTrajectory.cs" />
     <Compile Include="Assets\Scripts\Core\FastModeDriver.cs" />
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.Throw.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\GrassRoots.cs" />
     <Compile Include="Assets\Scripts\Bases\KillAfterThrow.cs" />
     <Compile Include="Assets\Scripts\Core\MousePicker.cs" />
-    <Compile Include="Assets\Scripts\Stuff\Vegetation\GrassRoots.cs" />
     <Compile Include="Assets\Scripts\Stuff\Converter.cs" />
     <Compile Include="Assets\Scripts\Map\MapSecondary.cs" />
     <Compile Include="Assets\Scripts\Stuff\PlankSegment.cs" />
@@ -208,9 +208,9 @@
     <Compile Include="Assets\Scripts\Map\CellUtils.cs" />
     <Compile Include="Assets\Scripts\Stuff\CellDebugger.cs" />
     <Compile Include="Assets\Scripts\Utils\GameUpdates20Sec.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Vegetation\BranchMeshGenerator.cs" />
     <Compile Include="Assets\Scripts\Ai\Directive.cs" />
     <Compile Include="Assets\Scripts\Stuff\CannonSettings.cs" />
-    <Compile Include="Assets\Scripts\Stuff\Vegetation\BranchMeshGenerator.cs" />
     <Compile Include="Assets\Scripts\Utils\ConnectablesPool.cs" />
     <Compile Include="Assets\Scripts\Map\CellSims\ElementMargolusJob.cs" />
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.cs" />

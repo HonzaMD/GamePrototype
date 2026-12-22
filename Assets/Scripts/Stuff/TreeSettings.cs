@@ -70,7 +70,33 @@ namespace Assets.Scripts.Stuff
         [Tooltip("Plod se neaktivuje, pokud je ve ctverci +-FruitMonsterRadius prisera, na kterou se promenuje")]
         public float FruitMonsterRadius = 12f;
 
+        [Header("Listnate vetve (vyhodnocuji se s plody, kazdy FruitTickInterval tick)")]
+        public Placeable BranchPrefab;
+        [Tooltip("Sance, ze strom pod cilovym poctem vetvi jednu prida")]
+        public float BranchGrowChance = 0.5f;
+        [Tooltip("Sance, ze strom nad cilovym poctem (s hysterezi) jednu shodi")]
+        public float BranchDropChance = 0.3f;
+        [Tooltip("Vetvi na nadzemni segment pri 0 a mene elementech")]
+        public float BranchesAtZero = 0.1f;
+        [Tooltip("Vetvi na nadzemni segment pri BranchRefElements elementech (mezi tim logaritmicky)")]
+        public float BranchesAtRef = 2f;
+        public float BranchRefElements = 30f;
+        [Tooltip("Hystereze: shazuje az kdyz pocet > cil * BranchDropMargin + 1")]
+        public float BranchDropMargin = 1.3f;
+        [Tooltip("Odklon vetve od smeru segmentu (vlevo nebo vpravo), nahodne mezi From a To [stupne]")]
+        public float BranchAngleFrom = 15f;
+        public float BranchAngleTo = 30f;
+        [Tooltip("Jak daleko pred koncem segmentu vetev vyrusta")]
+        public float BranchEndOffset = 0.1f;
+
         public float GetGrowthDelay() => GrowthInterval + Random.Range(-GrowthIntervalRandom, GrowthIntervalRandom);
+
+        // naSegment = Zero + (Ref - Zero) * log(1 + E) / log(1 + RefElements); pri E <= 0 uz neklesa
+        public int GetBranchTarget(int aboveGround, int elements)
+        {
+            float k = Mathf.Log(1f + Mathf.Max(0, elements)) / Mathf.Log(1f + Mathf.Max(1f, BranchRefElements));
+            return Mathf.RoundToInt(aboveGround * (BranchesAtZero + (BranchesAtRef - BranchesAtZero) * k));
+        }
 
         public int GetThicknessLevel(int segmentCount)
         {

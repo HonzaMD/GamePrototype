@@ -34,8 +34,8 @@ MonoBehaviour:
   Density: 1000
   DensityMode: 0
   SpStretchLimit: 100
-  SpCompressLimit: 1000
-  SpMomentLimit: 1000
+  SpCompressLimit: 500
+  SpMomentLimit: 500
   SpAutoConnectProbability: 0.0165
   RecievesOnCollisionEnter: 0
   RecievesOnCollisionStay: 0

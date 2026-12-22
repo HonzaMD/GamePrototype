@@ -49,7 +49,7 @@ MonoBehaviour:
   PlacedPosition: {x: -12345678, y: 12345678}
   Size: {x: 0.22, y: 0.8}
   Ksid: 80
-  CellBlocking: 256
+  CellBlocking: 0
   alwaysMapMove: 0
   Settings: {fileID: 11400000, guid: b7aaca90b4f4bb54fbd994a23b6ee3d2, type: 2}
 --- !u!1 &8473212824998948039
