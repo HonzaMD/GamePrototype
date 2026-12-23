@@ -143,11 +143,8 @@ namespace Assets.Scripts.Stuff
         private static bool TryFindNextSegment(Placeable segment, ref Vector3 step, out Placeable next)
         {
             var expected = segment.Center3D + step;
-            var parent = segment.ParentForConnections;
-            for (int i = 0; i < parent.childCount; i++)
+            foreach (var rbj in segment.ConnectedJoints())
             {
-                if (!parent.GetChild(i).TryGetComponent(out RbJoint rbj) || !rbj.IsConnected)
-                    continue;
                 var other = rbj.OtherObj;
                 if (!other.Ksid.IsChildOfOrEq(Ksid.Ladder) || (other.Center3D - expected).sqrMagnitude > ChainTolerance * ChainTolerance)
                     continue;
@@ -252,18 +249,7 @@ namespace Assets.Scripts.Stuff
             return true;
         }
 
-        private static bool IsUsableGrass(Placeable grass) => grass.IsNonMoving && !IsInHand(grass);
-
-        private static bool IsInHand(Placeable placeable)
-        {
-            var parent = placeable.ParentForConnections;
-            for (int i = 0; i < parent.childCount; i++)
-            {
-                if (parent.GetChild(i).TryGetComponent(out IConnectable c) && c.Type == ConnectableType.OwnedByInventory)
-                    return true;
-            }
-            return false;
-        }
+        private static bool IsUsableGrass(Placeable grass) => grass.IsNonMoving && !grass.HasConnectable(ConnectableType.OwnedByInventory);
 
         private bool TryConvertGrass(Character3 character)
         {

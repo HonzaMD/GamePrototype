@@ -46,20 +46,6 @@ namespace Assets.Scripts.Bases
         }
 
         private static bool IsHeld(Placeable placeable)
-        {
-            var connectables = ListPool<IConnectable>.Rent();
-            placeable.ParentForConnections.GetComponentsInLevel1Children(connectables);
-            bool held = false;
-            foreach (var c in connectables)
-            {
-                if (c.Type == ConnectableType.LegArm || c.Type == ConnectableType.OwnedByInventory)
-                {
-                    held = true;
-                    break;
-                }
-            }
-            connectables.Return();
-            return held;
-        }
+            => placeable.HasConnectable(ConnectableType.LegArm) || placeable.HasConnectable(ConnectableType.OwnedByInventory);
     }
 }

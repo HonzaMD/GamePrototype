@@ -8,6 +8,40 @@ using UnityEngine;
 
 namespace Assets.Scripts.Bases
 {
+    /// <summary>
+    /// Pripojene RbJointy objektu pro foreach, bez alokace. Behem pruchodu spoje neodpojuj ani nepridavej
+    /// (meni syny ParentForConnections), na to si je zkopiruj pres GetComponentsInLevel1Children.
+    /// </summary>
+    public struct ConnectedJoints
+    {
+        private readonly Transform parent;
+        private int index;
+
+        public RbJoint Current { get; private set; }
+
+        public ConnectedJoints(Transform parent)
+        {
+            this.parent = parent;
+            index = 0;
+            Current = null;
+        }
+
+        public readonly ConnectedJoints GetEnumerator() => this;
+
+        public bool MoveNext()
+        {
+            while (index < parent.childCount)
+            {
+                if (parent.GetChild(index++).TryGetComponent(out RbJoint joint) && joint.IsConnected)
+                {
+                    Current = joint;
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     public class RbJoint : ConnectableLabel
     {
         [Flags]

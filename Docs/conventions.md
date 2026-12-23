@@ -373,6 +373,16 @@ connectable.ConnectTo(target, ConnectableType.Physics, worldPositionStays: true)
 connectable.Disconnect();   // přesune objekt na storage transform, Type = Off
 ```
 
+### Procházení spojů
+Syny `ParentForConnections` neprocházej ručně, na `Label` je k tomu (bez alokace):
+```csharp
+foreach (var j in obj.ConnectedJoints())                  // jen připojené RbJointy
+    if (j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Fruit)) { ... }
+
+obj.HasConnectable(ConnectableType.OwnedByInventory)      // je připojené něco daného typu?
+```
+Během `ConnectedJoints()` se spoje nesmí odpojovat ani přidávat. Kdo je mění, zkopíruje si je nejdřív do seznamu z `ListPool` přes `GetComponentsInLevel1Children`.
+
 ### RbJoint — fyzikální spoj
 Vytváří se vždy po dvou (jeden na každém konci):
 ```csharp

@@ -24,10 +24,9 @@ namespace Assets.Scripts.Utils
                 if (!p.HasActiveRB || p.SpNodeIndex != 0)
                     return false;
 
-                var t = p.ParentForConnections;
-                for (int f = 0; f < t.childCount; f++)
+                foreach (var rbj in p.ConnectedJoints())
                 {
-                    if (!t.GetChild(f).TryGetComponent(out RbJoint rbj) || !rbj.IsConnected || group.Contains(rbj.OtherObj))
+                    if (group.Contains(rbj.OtherObj))
                         continue;
                     if (group.Count == MaxSize)
                         return false;

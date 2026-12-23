@@ -521,10 +521,9 @@ namespace Assets.Scripts.Stuff
         // Plod = pripojeny RbJoint na Ksid.Fruit. Utrzeny/sebrany plod spoj zrusi, neni treba nic pamatovat.
         private static bool TryGetFruitJoint(TreeTrunk node, out RbJoint fruitJoint)
         {
-            var t = node.ParentForConnections;
-            for (int i = 0; i < t.childCount; i++)
+            foreach (var j in node.ConnectedJoints())
             {
-                if (t.GetChild(i).TryGetComponent(out RbJoint j) && j.IsConnected && j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Fruit))
+                if (j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Fruit))
                 {
                     fruitJoint = j;
                     return true;
@@ -715,10 +714,9 @@ namespace Assets.Scripts.Stuff
             int occupied = 0;
             var axis = node.myCollider.transform.up;
             var right = new Vector3(axis.y, -axis.x, 0f);
-            var t = node.ParentForConnections;
-            for (int i = 0; i < t.childCount; i++)
+            foreach (var j in node.ConnectedJoints())
             {
-                if (t.GetChild(i).TryGetComponent(out RbJoint j) && j.IsConnected && j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Branch))
+                if (j.OtherObj.Ksid.IsChildOfOrEq(Ksid.Branch))
                 {
                     var branch = j.OtherObj;
                     branches.Add(branch);
@@ -1018,10 +1016,9 @@ namespace Assets.Scripts.Stuff
         // Vsechny SP jointy uzlu (kmen, hlina, cokoli z SpConnectionFinder)
         private void UpdateJointLimits(SpInterface sp)
         {
-            var t = ParentForConnections;
-            for (int i = 0; i < t.childCount; i++)
+            foreach (var j in ConnectedJoints())
             {
-                if (!t.GetChild(i).TryGetComponent(out RbJoint j) || (j.state & RbJoint.State.SpConnection) == 0)
+                if ((j.state & RbJoint.State.SpConnection) == 0)
                     continue;
                 var other = j.OtherObj;
                 if (other.SpNodeIndex == 0)

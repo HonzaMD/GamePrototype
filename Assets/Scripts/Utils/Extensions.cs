@@ -167,15 +167,9 @@ namespace Assets.Scripts.Utils
                 while (queue.Count > 0)
                 {
                     var (current, sqrDist) = queue.Dequeue();
-                    var parentT = current.ParentForConnections;
 
-                    for (int f = 0; f < parentT.childCount; f++)
+                    foreach (var rbj in current.ConnectedJoints())
                     {
-                        if (!parentT.GetChild(f).TryGetComponent(out RbJoint rbj))
-                            continue;
-                        if (!rbj.IsConnected)
-                            continue;
-
                         var neighbor = rbj.OtherObj;
                         if (!neighbor || neighbor.Tag == tag)
                             continue;

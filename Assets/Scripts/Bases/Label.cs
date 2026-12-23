@@ -322,6 +322,25 @@ public abstract class Label : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// foreach pres pripojene RbJointy. Behem pruchodu spoje nemen, viz ConnectedJoints.
+    /// </summary>
+    public ConnectedJoints ConnectedJoints() => new(ParentForConnections);
+
+    /// <summary>
+    /// Je k objektu pripojene neco typu type?
+    /// </summary>
+    public bool HasConnectable(ConnectableType type)
+    {
+        var parent = ParentForConnections;
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            if (parent.GetChild(i).TryGetComponent(out IConnectable c) && c.Type == type)
+                return true;
+        }
+        return false;
+    }
+
     public void DisconnectConnectables(ConnectableType type)
     {
         var connectables = ListPool<IConnectable>.Rent();

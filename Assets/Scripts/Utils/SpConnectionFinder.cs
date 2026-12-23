@@ -71,18 +71,14 @@ namespace Assets.Scripts.Utils
         /// </summary>
         public static void SaveJoints(List<Placeable> nodes, List<SavedJoint> output)
         {
-            var rbjs = ListPool<RbJoint>.Rent();
             for (int i = 0; i < nodes.Count; i++)
             {
-                nodes[i].ParentForConnections.GetComponentsInLevel1Children(rbjs);
-                foreach (var rbj in rbjs)
+                foreach (var rbj in nodes[i].ConnectedJoints())
                 {
                     if (IsSolid(rbj) && !nodes.Contains(rbj.OtherObj))
                         output.Add(new SavedJoint(i, rbj.OtherObj));
                 }
-                rbjs.Clear();
             }
-            rbjs.Return();
         }
 
         private static bool IsSolid(RbJoint rbj)

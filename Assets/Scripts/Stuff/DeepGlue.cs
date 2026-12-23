@@ -130,14 +130,8 @@ namespace Assets.Scripts.Stuff
             for (int ni = 0; ni < nodesBuf.Count; ni++)
             {
                 var n = nodesBuf[ni];
-                var pt = n.ParentForConnections;
-                int childCount = pt.childCount;
-                for (int ci = 0; ci < childCount; ci++)
+                foreach (var j in n.ConnectedJoints())
                 {
-                    if (!pt.GetChild(ci).TryGetComponent(out RbJoint j))
-                        continue;
-                    if (!j.IsConnected)
-                        continue;
                     var other = j.OtherObj;
                     if (other.Tag == dedupTag)
                         continue;
