@@ -50,4 +50,5 @@ public class PrefabsStore : ScriptableObject
     public Placeable GrassCutOff;
     public Placeable Branch;
     public Placeable Bed;
+    public Placeable BasePylon;
 }

@@ -21,6 +21,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Door, Ksid.CharacterHolds),
                 (Ksid.Cannon, Ksid.CharacterHolds),
                 (Ksid.Bed, Ksid.CharacterHolds),
+                (Ksid.BasePylon, Ksid.CharacterHolds),
                 (Ksid.GoldenGravel, Ksid.Stone),
                 (Ksid.Stone, Ksid.InventoryItem),
                 (Ksid.Light, Ksid.InventoryItem),
@@ -71,6 +72,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Shit, Ksid.DamagedByExplosion),
                 (Ksid.Grass, Ksid.DamagedByExplosion),
                 (Ksid.Branch, Ksid.DamagedByExplosion),
+                (Ksid.BasePylon, Ksid.DamagedByExplosion),
                 (Ksid.DamagedByExplosion, Ksid.AffectedByExplosion),
                 (Ksid.Character, Ksid.AffectedByExplosion),
                 (Ksid.Rope, Ksid.AffectedByExplosion),
@@ -104,6 +106,7 @@ namespace Assets.Scripts.Core
                 (Ksid.BasicDirt, Ksid.SpMoving),
                 (Ksid.GrassLive, Ksid.SpMoving),
                 (Ksid.Branch, Ksid.SpMoving),
+                (Ksid.BasePylon, Ksid.SpMoving),
                 (Ksid.TreeTrunk, Ksid.BlocksTreeRoots),
                 (Ksid.SpNode, Ksid.SpNodeOrSandCombiner),
                 (Ksid.SandCombiner, Ksid.SpNodeOrSandCombiner),
@@ -111,6 +114,7 @@ namespace Assets.Scripts.Core
                 (Ksid.SpFixed, Ksid.SpAutoConnect),
                 (Ksid.HotBlock, Ksid.SpAutoConnect),
                 (Ksid.BasicDirt, Ksid.SpAutoConnect),
+                (Ksid.BasePylon, Ksid.SpAutoConnect),
 
                 (Ksid.Character, Ksid.HasInventory),
                 (Ksid.Chest, Ksid.HasInventory),
@@ -125,6 +129,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Fruit, Ksid.AimsInHand),
 
                 (Ksid.Door, Ksid.Interactive),
+                (Ksid.BasePylon, Ksid.Interactive),
                 (Ksid.Ladder, Ksid.Convertable),
                 (Ksid.GrassCutOff, Ksid.Convertable),
                 (Ksid.Bed, Ksid.Convertable),
@@ -136,6 +141,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Dirt, Ksid.DamagedByImpact),
                 (Ksid.Fruit, Ksid.DamagedByImpact),
                 (Ksid.Bed, Ksid.DamagedByImpact),
+                (Ksid.BasePylon, Ksid.DamagedByImpact),
 
                 (Ksid.Knife, Ksid.DealsKnifeDamage),
                 (Ksid.Character, Ksid.DamagedByKnife),

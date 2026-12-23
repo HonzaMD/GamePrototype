@@ -91,6 +91,7 @@ namespace Assets.Scripts.Core
         GrassCutOff,
         Branch,
         Bed,
+        BasePylon,
     }
 
     public static class KsidX
