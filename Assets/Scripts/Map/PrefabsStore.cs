@@ -49,4 +49,5 @@ public class PrefabsStore : ScriptableObject
     public Placeable Grass;
     public Placeable GrassCutOff;
     public Placeable Branch;
+    public Placeable Bed;
 }

@@ -13,7 +13,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 // Wizard pro zalozeni noveho herniho objektu ze zkopirovaneho prefabu.
-// Pripravi seznam akci (duplikace settings, Prototype, hmotnost, Ksid, PrefabsStore),
+// Pripravi seznam akci (duplikace settings, Prototype, bounding box, hmotnost, Ksid, PrefabsStore),
 // predvyplni je a uzivatel je muze upravit pred potvrzenim.
 public class GameObjectSetupWizard : EditorWindow
 {
@@ -47,6 +47,7 @@ public class GameObjectSetupWizard : EditorWindow
     private readonly List<SettingsRef> otherSettings = new();
 
     private bool setPrototype;
+    private bool setBB;
     private bool setMass;
     private float mass;
 
@@ -130,6 +131,7 @@ public class GameObjectSetupWizard : EditorWindow
         if (ps != null && ps.Prototype == rootLabel)
             placeableSettings.Duplicate = false; // uz je vlastni (wizard spusten znovu)
         setPrototype = true;
+        setBB = true;
 
         setMass = true;
         mass = rb ? rb.mass : ps ? ps.Mass : 0f;
@@ -306,6 +308,15 @@ public class GameObjectSetupWizard : EditorWindow
         var ps = placeableSettings.Source as PlaceableSettings;
         if (!placeableSettings.Duplicate && setPrototype && ps != null && ps.Prototype != null && ps.Prototype != rootLabel)
             EditorGUILayout.HelpBox($"Settings patří prefabu {ShortName(ps.Prototype)} – přepsáním Prototype ho rozbiješ.", MessageType.Warning);
+
+        if (rootLabel is Placeable p)
+        {
+            setBB = EditorGUILayout.ToggleLeft("Zkopírovat bounding box z Placeable", setBB);
+            EditorGUILayout.LabelField($"→ BBPosOffset {p.PosOffset}, BBSize {p.Size}", EditorStyles.miniLabel);
+            if (!placeableSettings.Duplicate && setBB && ps != null && ps.Prototype != null && ps.Prototype != rootLabel
+                && (ps.BBPosOffset != p.PosOffset || ps.BBSize != p.Size))
+                EditorGUILayout.HelpBox($"Settings patří prefabu {ShortName(ps.Prototype)} – změní se i jeho bounding box.", MessageType.Warning);
+        }
     }
 
     private void DrawMass()
@@ -403,6 +414,11 @@ public class GameObjectSetupWizard : EditorWindow
             Undo.RecordObject(ps, "Setup Game Object");
             if (setPrototype)
                 ps.Prototype = rootLabel;
+            if (setBB && rootLabel is Placeable p)
+            {
+                ps.BBPosOffset = p.PosOffset;
+                ps.BBSize = p.Size;
+            }
             if (setMass)
                 ps.Mass = mass;
             EditorUtility.SetDirty(ps);

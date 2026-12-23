@@ -36,6 +36,7 @@ MonoBehaviour:
   SpStretchLimit: 100000
   SpCompressLimit: 100000
   SpMomentLimit: 100000
+  SpAutoConnectProbability: 0.0165
   RecievesOnCollisionEnter: 0
   RecievesOnCollisionStay: 0
   HasMultiplePhysicsEvents: 0

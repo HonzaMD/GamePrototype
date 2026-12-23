@@ -20,6 +20,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Ladder, Ksid.CharacterHolds),
                 (Ksid.Door, Ksid.CharacterHolds),
                 (Ksid.Cannon, Ksid.CharacterHolds),
+                (Ksid.Bed, Ksid.CharacterHolds),
                 (Ksid.GoldenGravel, Ksid.Stone),
                 (Ksid.Stone, Ksid.InventoryItem),
                 (Ksid.Light, Ksid.InventoryItem),
@@ -63,6 +64,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Monster, Ksid.DamagedByExplosion),
                 (Ksid.Character, Ksid.DamagedByExplosion),
                 (Ksid.Cannon, Ksid.DamagedByExplosion),
+                (Ksid.Bed, Ksid.DamagedByExplosion),
                 (Ksid.JoinerGlue, Ksid.DamagedByExplosion),
                 (Ksid.DeepGlue, Ksid.DamagedByExplosion),
                 (Ksid.Dirt, Ksid.DamagedByExplosion),
@@ -93,6 +95,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Ladder, Ksid.SpMoving),
                 (Ksid.Door, Ksid.SpMoving),
                 (Ksid.Cannon, Ksid.SpMoving),
+                (Ksid.Bed, Ksid.SpMoving),
                 (Ksid.TreeTrunk, Ksid.SpMoving),
                 (Ksid.JoinerGlue, Ksid.SpMoving),
                 (Ksid.DeepGlue, Ksid.SpMoving),
@@ -122,6 +125,8 @@ namespace Assets.Scripts.Core
 
                 (Ksid.Door, Ksid.Interactive),
                 (Ksid.Ladder, Ksid.Convertable),
+                (Ksid.GrassCutOff, Ksid.Convertable),
+                (Ksid.Bed, Ksid.Convertable),
 
                 (Ksid.Character, Ksid.DamagedByImpact),
                 (Ksid.Monster, Ksid.DamagedByImpact),
@@ -129,6 +134,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Cannon, Ksid.DamagedByImpact),
                 (Ksid.Dirt, Ksid.DamagedByImpact),
                 (Ksid.Fruit, Ksid.DamagedByImpact),
+                (Ksid.Bed, Ksid.DamagedByImpact),
 
                 (Ksid.Knife, Ksid.DealsKnifeDamage),
                 (Ksid.Character, Ksid.DamagedByKnife),
@@ -154,6 +160,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Ladder, Ksid.DamagedByAcid),
                 (Ksid.Chest, Ksid.DamagedByAcid),
                 (Ksid.Cannon, Ksid.DamagedByAcid),
+                (Ksid.Bed, Ksid.DamagedByAcid),
                 (Ksid.TreeTrunk, Ksid.DamagedByAcid),
                 (Ksid.Fruit, Ksid.DamagedByAcid),
                 (Ksid.Grass, Ksid.DamagedByAcid),

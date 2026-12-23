@@ -90,6 +90,7 @@ namespace Assets.Scripts.Core
         GrassLive,
         GrassCutOff,
         Branch,
+        Bed,
     }
 
     public static class KsidX
