@@ -88,6 +88,7 @@ namespace Assets.Scripts.Core
         public const string Close = "Zavřít";
         public const string Eat = "Sníst";
         public const string ConvertToDoor = "Předělat na dveře";
+        public const string ConvertToBed = "Předělat na postel";
     }
 
     public static class OutlineColors

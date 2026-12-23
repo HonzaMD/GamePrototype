@@ -18,6 +18,7 @@ namespace Assets.Scripts.Core.Inventory
         public const string BuildBlocked = "Stavba blokována.";
         public const string OutOfReach = "Mimo dosah.";
         public const string NotEnoughMaterial = "Nedostatek materiálu.";
+        public const string NotEnoughSpace = "Nedostatek prostoru.";
         public const string FastMode = "Zrychlen čas.";
         public const string Pause = "Pauza.";
         public const string CantDoNow = "Zrovna to nejde.";

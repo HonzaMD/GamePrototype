@@ -121,10 +121,62 @@ namespace Assets.Scripts.Bases
 
         private static bool TryDieShattering(Label label, Ksid damageType)
         {
-            if (!label.KsidGet.IsChildOf(Ksid.Dirt) || !damageType.IsChildOf(Ksid.CausesShatter))
+            if (!damageType.IsChildOf(Ksid.CausesShatter))
                 return false;
-            label.Shatter();
-            return true;
+
+            if (label.KsidGet.IsChildOf(Ksid.Dirt))
+            {
+                label.ShatterDirt();
+                return true;
+            }
+
+            var settings = label.GetSettings();
+            if (settings != null && settings.ShatterTemplate)
+            {
+                label.ShatterByTemplate(settings.ShatterTemplate.transform);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Nahradí objekt kusy podle synů šablony. Šablona se jen čte, kusy vznikají běžně z poolu.
+        /// </summary>
+        private static void ShatterByTemplate(this Label label, Transform template)
+        {
+            Map.Map map = label.GetMap();
+            Transform parent = label.LevelGroup;
+            Vector3 pivot = label.transform.position;
+            // jen Z rotace (2.5D)
+            Quaternion rot = Quaternion.Euler(0, 0, label.transform.eulerAngles.z);
+            Vector3 velocity = label.Velocity;
+            Vector3 angularVelocity = label.AngularVelocity;
+            var rb = label.Rigidbody;
+            Vector3 massCenter = rb ? rb.worldCenterOfMass : pivot;
+
+            label.Kill();
+
+            for (int i = 0; i < template.childCount; i++)
+            {
+                var child = template.GetChild(i);
+                if (!child.TryGetComponent(out Label pieceTemplate) || !pieceTemplate.Prototype)
+                {
+                    Debug.LogError($"ShatterTemplate {template.name}: {child.name} nema Label s Prototype");
+                    continue;
+                }
+
+                var pos = pivot + rot * child.localPosition;
+                var piece = pieceTemplate.Prototype.CreateWithotInit(parent, pos);
+                piece.transform.rotation = rot * child.localRotation;
+                piece.Init(map);
+
+                var pieceRb = piece.Rigidbody;
+                if (pieceRb && !pieceRb.isKinematic)
+                {
+                    pieceRb.linearVelocity = velocity + Vector3.Cross(angularVelocity, pos - massCenter);
+                    pieceRb.angularVelocity = angularVelocity;
+                }
+            }
         }
 
 
@@ -137,7 +189,7 @@ namespace Assets.Scripts.Bases
         /// místě SandCombiner, jinak se rozsype na mřížku gravel objektů. Původní hlina mohla
         /// zabírat obě z-vrstvy — pak se náhrada vytvoří pro obě, jinak jen pro tu kterou zabírá.
         /// </summary>
-        private static void Shatter(this Label label)
+        private static void ShatterDirt(this Label label)
         {
             Placeable dirt = label.PlaceableC;
             if (dirt == null)

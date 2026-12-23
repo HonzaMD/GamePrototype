@@ -48,6 +48,8 @@ MonoBehaviour:
   - DamageType: 33
     Resistance: 0
     Armor: 50
+  ShatterTemplate: {fileID: 2179501881281104336, guid: 47a941fd8dbad7c43bc624296dd1a01b,
+    type: 3}
   EnergySettings: {fileID: 0}
   ActivityAnimation:
     serializedVersion: 2

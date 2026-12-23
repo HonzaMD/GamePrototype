@@ -116,6 +116,8 @@ namespace Assets.Scripts.Bases
         public float MaxHealth;
         [Tooltip("Rezistence a armor pro jednotlivé typy poškození")]
         public DamageResistance[] DamageResistances;
+        [Tooltip("Na co se objekt rozpadne (typ poskozeni CausesShatter, Ksid objektu pod HasDeathOverride). Prefab, jehoz synove urcuji typ (Prototype), pozici a rotaci kusu vuci pivotu objektu. Ostatni upravy synu se neprojevi. Null = nerozpada se")]
+        public GameObject ShatterTemplate;
         [Tooltip("Metabolismus a ceny akci druhu. Null = objekt nema system energie, akce jsou zdarma")]
         public EnergySettings EnergySettings;
 

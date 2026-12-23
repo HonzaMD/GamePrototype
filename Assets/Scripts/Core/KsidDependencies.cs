@@ -86,6 +86,7 @@ namespace Assets.Scripts.Core
                 (Ksid.DamagedByImpact, Ksid.CausesShatter),
                 (Ksid.Explosive, Ksid.HasDeathOverride),
                 (Ksid.Dirt, Ksid.HasDeathOverride),
+                (Ksid.Bed, Ksid.HasDeathOverride),
 
                 (Ksid.SpFixed, Ksid.SpNode),
                 (Ksid.SpMoving, Ksid.SpNode),
@@ -186,6 +187,8 @@ namespace Assets.Scripts.Core
 
                 (Ksid.Ladder, Ksid.ThinWall),
                 (Ksid.Door, Ksid.ThinWall),
+                (Ksid.GrassLive, Ksid.Grass),
+                (Ksid.GrassCutOff, Ksid.Grass),
             })
         {
         }

@@ -413,10 +413,14 @@ public class Placeable : Label, ILevelPlaceabe
     /// <summary>
     /// Ma objekt na pozici newZ misto? Kolize s ignored a se cleny group nevadi.
     /// </summary>
-    internal bool IsFreeAtZ(float newZ, Label ignored, List<Placeable> group)
+    internal bool IsFreeAtZ(float newZ, Label ignored, List<Placeable> group) => IsFreeAt(Center.AddZ(newZ), ignored, group);
+
+    /// <summary>
+    /// Ma objekt misto, kdyz bude stred jeho BB v center? Lze volat i na prefabu. Kolize s ignored a se cleny group nevadi.
+    /// </summary>
+    internal bool IsFreeAt(Vector3 center, Label ignored, List<Placeable> group)
     {
         var halfSize = Vector2.Max(Size * 0.5f - new Vector2(0.05f, 0.05f), new Vector2(0.02f, 0.02f));
-        var center = Center.AddZ(newZ);
         var game = Game.Instance;
         int mask = gameObject.layer == game.SmallObjsLayer ? game.SmallObjsCollisionMask : game.CollisionLayaerMask;
         int count = Physics.OverlapBoxNonAlloc(center, halfSize.AddZ(0.2f), collidersBuff, Quaternion.identity, mask, QueryTriggerInteraction.Ignore);
