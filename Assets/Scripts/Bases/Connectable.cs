@@ -15,6 +15,7 @@ namespace Assets.Scripts.Bases
         MassTransfer,
         StickyBomb,
         OwnedByInventory,
+        InsideBase,
     }
 
     public interface IConnectable

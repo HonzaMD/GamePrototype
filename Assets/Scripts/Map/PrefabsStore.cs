@@ -51,4 +51,5 @@ public class PrefabsStore : ScriptableObject
     public Placeable Branch;
     public Placeable Bed;
     public Placeable BasePylon;
+    public BaseConnectable BaseConnectable;
 }

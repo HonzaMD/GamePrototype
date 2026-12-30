@@ -133,6 +133,7 @@
     <Compile Include="Assets\Scripts\Core\KsidDependencies.cs" />
     <Compile Include="Assets\Scripts\Stuff\Vegetation\WindMaterials.cs" />
     <Compile Include="Assets\Scripts\Core\InputController.cs" />
+    <Compile Include="Assets\Scripts\Stuff\BaseConnectable.cs" />
     <Compile Include="Assets\Scripts\Stuff\LightVariantRegion.cs" />
     <Compile Include="Assets\Scripts\Map\PrefabsStore.cs" />
     <Compile Include="Assets\Scripts\Utils\GOTags.cs" />
@@ -270,6 +271,7 @@
     <Compile Include="Assets\Scripts\Core\StaticPhysics\ForceSplitWeighting.cs" />
     <Compile Include="Assets\Scripts\Map\MapSettings.cs" />
     <Compile Include="Assets\Scripts\Ai\Senses.cs" />
+    <Compile Include="Assets\Scripts\Stuff\Base.cs" />
     <Compile Include="Assets\Scripts\Stuff\ElementMedium.cs" />
   </ItemGroup>
   <ItemGroup>

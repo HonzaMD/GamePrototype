@@ -87,3 +87,5 @@ MonoBehaviour:
   Bed: {fileID: 7291555106859174996, guid: 0495ada7935931e45b379e9ad6d93756, type: 3}
   BasePylon: {fileID: 7291555106859174996, guid: 060766a354000c547a949b3ea7e38e41,
     type: 3}
+  BaseConnectable: {fileID: 4907230315097228779, guid: 67e780d32e9e05346ad35753fb2fe6ad,
+    type: 3}
