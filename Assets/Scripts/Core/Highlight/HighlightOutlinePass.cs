@@ -7,7 +7,7 @@ namespace Assets.Scripts.Core.Highlight
 {
     /// <summary>
     /// Pixelovy svitici obrys kolem rendereru s bitem HighlightManager.RenderingLayerBit.
-    /// 1) renderery do masky bez depth testu (obrys prosvita pres popredi),
+    /// 1) renderery a nahledy prefabu (HighlightManager.Previews) do masky bez depth testu (obrys prosvita pres popredi),
     /// 2) fullscreen: pixely do vzdalenosti Thickness od masky dostanou HDR barvu (HighlightManager.OutlineColor).
     /// Vkladat Before Post Process, at obrys rozzari bloom.
     /// </summary>
@@ -49,6 +49,7 @@ namespace Assets.Scripts.Core.Highlight
             CoreUtils.SetRenderTarget(ctx.cmd, mask, ClearFlag.Color, Color.clear);
             CustomPassUtils.DrawRenderers(ctx, ~0, overrideMaterial: maskMaterial,
                 renderingLayerMask: HighlightManager.RenderingLayerBit);
+            DrawPreviews(ctx.cmd, game.Highlights);
 
             ctx.propertyBlock.SetTexture(maskId, mask);
             // SetVector, ne SetColor: ta by prevadela sRGB->linear az po vynasobeni intenzitou
@@ -56,6 +57,19 @@ namespace Assets.Scripts.Core.Highlight
             ctx.propertyBlock.SetFloat(thicknessId, Thickness);
             CoreUtils.SetRenderTarget(ctx.cmd, ctx.cameraColorBuffer, ClearFlag.None);
             CoreUtils.DrawFullScreen(ctx.cmd, outlineMaterial, ctx.propertyBlock, shaderPassId: 0);
+        }
+
+        private void DrawPreviews(CommandBuffer cmd, HighlightManager highlights)
+        {
+            foreach (var (prefab, position) in highlights.Previews)
+            {
+                var toWorld = Matrix4x4.Translate(position);
+                foreach (var pm in highlights.GetPreviewMeshes(prefab))
+                {
+                    for (int i = 0; i < pm.Mesh.subMeshCount; i++)
+                        cmd.DrawMesh(pm.Mesh, toWorld * pm.Matrix, maskMaterial, i, 0);
+                }
+            }
         }
 
         protected override void Cleanup()

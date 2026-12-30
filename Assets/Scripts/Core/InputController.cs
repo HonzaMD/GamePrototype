@@ -370,12 +370,14 @@ namespace Assets.Scripts.Core
             if (activeMarker)
                 activeMarker.position = action.MarkerPosition;
 
-            if (action.Outlined.Count > 0)
+            if (action.Outlined.Count > 0 || action.Previews.Count > 0)
             {
                 var highlights = Game.Instance.Highlights;
                 highlights.OutlineColor = action.OutlineColor;
                 foreach (var label in action.Outlined)
                     highlights.Submit(label);
+                foreach (var (prefab, position) in action.Previews)
+                    highlights.SubmitPreview(prefab, position);
             }
 
             Game.Instance.Hud.ShowCursorText(action.Text);

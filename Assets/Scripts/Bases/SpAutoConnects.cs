@@ -39,10 +39,7 @@ namespace Assets.Scripts.Bases
             if (!placeable.HasActiveRB || !placeable.IsNonMoving || IsHeld(placeable))
                 return;
 
-            var nodes = ListPool<Placeable>.Rent();
-            nodes.Add(placeable);
-            new SpConnectionFinder(nodes, placeable.GetMap()).TryConnect();
-            nodes.Return();
+            SpConnectionFinder.ConnectOne(placeable, true);
         }
 
         private static bool IsHeld(Placeable placeable)

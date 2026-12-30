@@ -216,7 +216,7 @@ Viz: `Assets/Scripts/Utils/GameUpdates20Sec.cs`
 2. `IInteractive` objekty pod myší (`Ksid.Interactive`, pořadí z `MousePicker`), první `true` vyhrává.
 3. Nikdo → `ActionKind.Default`: použití držené věci (`IHoldActivate`), s prázdnou rukou sbírání.
 
-Testovací metoda dostane `PlayerAction` a nastaví v ní **buď** marker (`SetMarker`, libovolný scénový `Transform`), **nebo** obrys (`SetOutline` + `AddOutlined`, libovolná barva), **nebo** jen text (`SetText`). `ActionKind` jiný než `Default` klik zabere a nižší priorita se už netestuje. S `Default` je nastavení jen informace a další zdroj ho může přepsat.
+Testovací metoda dostane `PlayerAction` a nastaví v ní **buď** marker (`SetMarker`, libovolný scénový `Transform`), **nebo** obrys (`SetOutline` + `AddOutlined`, libovolná barva; `AddPreview` obkreslí prefab na místě, kde ještě nestojí), **nebo** jen text (`SetText`). `ActionKind` jiný než `Default` klik zabere a nižší priorita se už netestuje. S `Default` je nastavení jen informace a další zdroj ho může přepsat.
 
 - Nabízí se jen ve stavech `EmptyHands`, `ItemUse` a `Pickup` (klik ho zároveň ukončí). Ne s drženým E, s tlačítkem myši dole, nad GUI, ve spánku, v pauze a ve FastMode.
 - Klik nese `ActionKind`, cíl a paprsek v `PlayerInput`. Provádí se ve `FixedUpdate`, kde se **všechny podmínky testují znovu**; když neplatí, neprovede se nic, ani jiná akce.
@@ -247,7 +247,7 @@ interface ITargetAction
 
 Společný průběh pro „najdi pod myší, otestuj, zapamatuj si cíl, při kliku najdi a otestuj znovu“. `InputController.TryAimTarget` ho volá v `Update`, `TryDoTarget` ve `FixedUpdate` s paprskem z okamžiku kliknutí. Pozici myši proto ber z `action.GetMousePosOnZPlane`, ne z `InputControlleru`.
 
-Implementace: `InputController.InteractAction` (volá `IInteractive`) a `Converter` (`Ksid.Convertable`, přeměna žebříku na dveře a dvou utržených trav na postel, volá ho `DirtBuilder`).
+Implementace: `InputController.InteractAction` (volá `IInteractive`) a `Converter` (`Ksid.Convertable`, přeměna žebříku na dveře, dvou utržených trav na postel a stavba pylonu základny u postele, volá ho `DirtBuilder`).
 
 ### `IHandAimer` — kurzor držené věci
 

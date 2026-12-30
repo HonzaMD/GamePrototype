@@ -9,7 +9,7 @@ namespace Assets.Scripts.Stuff
 {
     /// <summary>
     /// Premena objektu ve svete (Ksid.Convertable) na jine, pouziva ho DirtBuilder. Recepty jsou natvrdo v kodu,
-    /// zebrik -> posuvne dvere (Docs/dvere.md), dve utrzene travy -> postel.
+    /// zebrik -> posuvne dvere (Docs/dvere.md), dve utrzene travy -> postel, postel -> pylon zakladny (postel zustane).
     /// </summary>
     public class Converter : ITargetAction
     {
@@ -21,8 +21,14 @@ namespace Assets.Scripts.Stuff
         private const float GrassRadius = 1f;     // mezi stredy obou trav, v XY
         private const int TrunksPerBed = 4;
 
+        private const float PylonReach = 2.5f;      // jako Reach
+        private const float PylonFloorDepth = 2f;   // jak hluboko pod stredem nohou hrace se hleda podlaha
+        private const int GravelsPerPylon = 8;
+        private const int GoldenGravelsPerPylon = 3;
+        private const int LightsPerPylon = 2;
+
         // Novy recept: hodnota tady, podminka v GetConversion, vetev v CanDo a Do.
-        private enum Conversion { None, LadderToDoor, GrassToBed }
+        private enum Conversion { None, LadderToDoor, GrassToBed, BedToPylon }
 
         private readonly Placeable tool;
 
@@ -30,6 +36,10 @@ namespace Assets.Scripts.Stuff
         private static readonly List<Placeable> sources = new();    // co se premeni, u zebriku segmenty v poradi
         private static Vector3 bedCenter;
         private static bool bedFits;
+        private static readonly List<(Label Material, int Count)> cost = new();     // kazdy material nejvys jednou
+        private static Vector3 pylonPos;
+        private static bool pylonHasFloor;
+        private static bool pylonFits;
 
         public Converter(Placeable tool) => this.tool = tool;
 
@@ -41,6 +51,7 @@ namespace Assets.Scripts.Stuff
             {
                 case Conversion.LadderToDoor: return CanConvertLadder((Placeable)target, character, action);
                 case Conversion.GrassToBed: return CanConvertGrass((Placeable)target, character, action);
+                case Conversion.BedToPylon: return CanBuildPylon((Placeable)target, character, action);
                 default: return false;
             }
         }
@@ -51,6 +62,7 @@ namespace Assets.Scripts.Stuff
             {
                 case Conversion.LadderToDoor: return TryConvertLadder(character);
                 case Conversion.GrassToBed: return TryConvertGrass(character);
+                case Conversion.BedToPylon: return TryBuildPylon((Placeable)target, character);
                 default: return false;
             }
         }
@@ -61,14 +73,22 @@ namespace Assets.Scripts.Stuff
                 return Conversion.LadderToDoor;
             if (target.KsidGet.IsChildOfOrEq(Ksid.GrassCutOff))
                 return Conversion.GrassToBed;
+            if (target.KsidGet.IsChildOfOrEq(Ksid.Bed))
+                return Conversion.BedToPylon;
             return Conversion.None;
         }
 
-        // Zaplati material a energii, nebo ohlasi, co chybi, a nevezme nic.
-        private static bool TryPay(Character3 character, Label material, int count)
+        private static void SetCost(Label material, int count)
+        {
+            cost.Clear();
+            cost.Add((material, count));
+        }
+
+        // Zaplati cost a energii, nebo ohlasi, co chybi, a nevezme nic.
+        private static bool TryPay(Character3 character)
         {
             // Material prvni: cerveny obrys hlasi prave jeho nedostatek.
-            if (!HasMaterial(character, material, count))
+            if (!HasMaterial(character))
             {
                 character.Announce(Announcements.NotEnoughMaterial, AnnounceStyle.Warning);
                 return false;
@@ -79,22 +99,27 @@ namespace Assets.Scripts.Stuff
                 return false;
             }
 
-            character.Inventory.TryConsume(material, count);
+            foreach (var (material, count) in cost)
+                character.Inventory.TryConsume(material, count);
             return true;
         }
 
-        private static bool HasMaterial(Character3 character, Label material, int count)
-            => character.Inventory.CountConsumable(material) >= count;
+        private static bool HasMaterial(Character3 character)
+        {
+            foreach (var (material, count) in cost)
+            {
+                if (character.Inventory.CountConsumable(material) < count)
+                    return false;
+            }
+            return true;
+        }
 
         // Drzadlo nastroje ke kurzoru v rovine cile.
-        private bool IsInReach(Vector2 cursor) => (cursor - tool.GetHoldHandle().position.XY()).sqrMagnitude <= Reach * Reach;
-
-        private static Label DoorMaterial => Game.Instance.PrefabsStore.TreeTrunk;
-        private int DoorCost => sources.Count * TrunksPerSegment;
+        private bool IsInReach(Vector2 cursor, float reach = Reach) => (cursor - tool.GetHoldHandle().position.XY()).sqrMagnitude <= reach * reach;
 
         private bool TryConvertLadder(Character3 character)
         {
-            if (!TryPay(character, DoorMaterial, DoorCost))
+            if (!TryPay(character))
                 return false;
 
             ConvertLadder();
@@ -109,8 +134,9 @@ namespace Assets.Scripts.Stuff
                 return false;
 
             FindLadder(target, cursor);
+            SetCost(Game.Instance.PrefabsStore.TreeTrunk, sources.Count * TrunksPerSegment);
 
-            var color = HasMaterial(character, DoorMaterial, DoorCost) ? OutlineColors.Allowed : OutlineColors.Blocked;
+            var color = HasMaterial(character) ? OutlineColors.Allowed : OutlineColors.Blocked;
             action.SetOutline(ActionKind.HandActivate, color, ActionTexts.ConvertToDoor);
             foreach (var segment in sources)
                 action.AddOutlined(segment);
@@ -194,7 +220,6 @@ namespace Assets.Scripts.Stuff
         }
 
         private static Placeable BedPrefab => Game.Instance.PrefabsStore.Bed;
-        private static Label BedMaterial => Game.Instance.PrefabsStore.TreeTrunk;
 
         // Bez druhe travy klik nezabira. Bez mista nebo materialu ano, obrys je cerveny a Do ohlasi duvod.
         private bool CanConvertGrass(Placeable target, Character3 character, PlayerAction action)
@@ -208,7 +233,9 @@ namespace Assets.Scripts.Stuff
             bedCenter = center.AddZ(target.transform.position.z);
             bedFits = BedPrefab.IsFreeAt(bedCenter, null, sources);
 
-            bool allowed = bedFits && HasMaterial(character, BedMaterial, TrunksPerBed);
+            SetCost(Game.Instance.PrefabsStore.TreeTrunk, TrunksPerBed);
+
+            bool allowed = bedFits && HasMaterial(character);
             action.SetOutline(ActionKind.HandActivate, allowed ? OutlineColors.Allowed : OutlineColors.Blocked, ActionTexts.ConvertToBed);
             foreach (var grass in sources)
                 action.AddOutlined(grass);
@@ -258,7 +285,7 @@ namespace Assets.Scripts.Stuff
                 character.Announce(Announcements.NotEnoughSpace, AnnounceStyle.Warning);
                 return false;
             }
-            if (!TryPay(character, BedMaterial, TrunksPerBed))
+            if (!TryPay(character))
                 return false;
 
             var map = sources[0].GetMap();
@@ -269,6 +296,65 @@ namespace Assets.Scripts.Stuff
 
             var bed = BedPrefab;
             bed.Create(parent, bedCenter - (Vector3)(bed.PosOffset + bed.Size * 0.5f), map);
+            return true;
+        }
+
+        private static Placeable PylonPrefab => Game.Instance.PrefabsStore.BasePylon;
+
+        // Bez podlahy, mista nebo materialu si klik taky zabere, obrys je cerveny a Do ohlasi duvod.
+        private bool CanBuildPylon(Placeable bed, Character3 character, PlayerAction action)
+        {
+            if (!IsInReach(action.GetMousePosOnZPlane(bed.transform.position.z).XY(), PylonReach))
+                return false;
+
+            var pylon = PylonPrefab;
+            pylonHasFloor = TryFindPylonPos(character, out pylonPos);
+            pylonFits = pylonHasFloor && pylon.IsFreeAt(pylonPos + (Vector3)(pylon.PosOffset + pylon.Size * 0.5f), null, null);
+
+            var prefabs = Game.Instance.PrefabsStore;
+            cost.Clear();
+            cost.Add((prefabs.Gravel, GravelsPerPylon));
+            cost.Add((prefabs.GoldenGravel, GoldenGravelsPerPylon));
+            cost.Add((prefabs.PointLight, LightsPerPylon));
+
+            bool allowed = pylonFits && HasMaterial(character);
+            action.SetOutline(ActionKind.HandActivate, allowed ? OutlineColors.Allowed : OutlineColors.Blocked, ActionTexts.BuildPylon);
+            action.AddOutlined(bed);
+            if (pylonHasFloor)
+                action.AddPreview(pylon, pylonPos);
+            return true;
+        }
+
+        // Na x hrace v opacne rovine, na podlaze te roviny. Podlaha musi byt staticka a ne postel.
+        private static bool TryFindPylonPos(Character3 character, out Vector3 pos)
+        {
+            float z = character.Placeable.CellZ == 0 ? Map.Map.CellSize.z : 0f;
+            Vector3 origin = character.LegSphere.transform.position.WithZ(z);
+            pos = default;
+            if (!Physics.Raycast(origin, Vector3.down, out var hit, PylonFloorDepth, Game.Instance.CollisionLayaerMask, QueryTriggerInteraction.Ignore))
+                return false;
+            if (!Label.TryFind(hit.collider.transform, out var label) || label is not Placeable floor
+                || !floor.IsStatic || floor.Ksid.IsChildOfOrEq(Ksid.Bed))
+            {
+                return false;
+            }
+
+            pos = hit.point;
+            return true;
+        }
+
+        private static bool TryBuildPylon(Placeable bed, Character3 character)
+        {
+            if (!pylonFits)
+            {
+                character.Announce(pylonHasFloor ? Announcements.NotEnoughSpace : Announcements.NoFloor, AnnounceStyle.Warning);
+                return false;
+            }
+            if (!TryPay(character))
+                return false;
+
+            var pylon = PylonPrefab.Create(bed.LevelGroup, pylonPos, bed.GetMap());
+            SpConnectionFinder.ConnectOne(pylon);
             return true;
         }
     }

@@ -128,12 +128,7 @@ namespace Assets.Scripts.Stuff
             }
             else
             {
-                var segments = ListPool<Placeable>.Rent();
-                segments.Add(this);
-                Physics.SyncTransforms();
-                var connector = new SpConnectionFinder(segments, map);
-                connector.TryConnect();
-                segments.Return();
+                SpConnectionFinder.ConnectOne(this);
             }
 
             UndergroundBalance = IsUnderground ? TreeSettings.UndergroundBalanceWeight : 1f;

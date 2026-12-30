@@ -81,6 +81,16 @@ namespace Assets.Scripts.Utils
             }
         }
 
+        public static void ConnectOne(Placeable obj, bool skipSYncTransform = false)
+        {
+            var segments = ListPool<Placeable>.Rent();
+            segments.Add(obj);
+            if (!skipSYncTransform)
+                Physics.SyncTransforms();
+            new SpConnectionFinder(segments, obj.GetMap()).TryConnect();
+            segments.Return();
+        }
+
         private static bool IsSolid(RbJoint rbj)
         {
             // IsConnected vyradi prasknuty joint (zniceny Unity objekt projde pres is)

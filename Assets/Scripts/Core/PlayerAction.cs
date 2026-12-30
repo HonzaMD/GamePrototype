@@ -21,6 +21,7 @@ namespace Assets.Scripts.Core
     public class PlayerAction
     {
         private readonly List<Label> outlined = new();
+        private readonly List<(Label Prefab, Vector3 Position)> previews = new();
 
         public ActionKind Kind { get; private set; }
         public string Text { get; private set; }
@@ -28,6 +29,7 @@ namespace Assets.Scripts.Core
         public Vector3 MarkerPosition { get; private set; }
         public Color OutlineColor { get; private set; }
         public List<Label> Outlined => outlined;
+        public List<(Label Prefab, Vector3 Position)> Previews => previews;
 
         /// <summary>Objekt pod mysi, kteremu klik patri, vyplnuje InputController. Klik ho nese do FixedUpdate.</summary>
         public Label Target { get; private set; }
@@ -54,6 +56,9 @@ namespace Assets.Scripts.Core
 
         public void AddOutlined(Label label) => outlined.Add(label);
 
+        /// <summary>Obrys prefabu, ktery ve svete jeste neni. Barva je spolecna se SetOutline.</summary>
+        public void AddPreview(Label prefab, Vector3 position) => previews.Add((prefab, position));
+
         /// <summary>Jen popis u mysi. S kind Default zustava klik volny pro dalsi zdroje.</summary>
         public void SetText(ActionKind kind, string text) => Init(kind, text);
 
@@ -77,6 +82,7 @@ namespace Assets.Scripts.Core
             MarkerPosition = default;
             OutlineColor = default;
             outlined.Clear();
+            previews.Clear();
             Target = null;
         }
     }
@@ -89,6 +95,7 @@ namespace Assets.Scripts.Core
         public const string Eat = "Sníst";
         public const string ConvertToDoor = "Předělat na dveře";
         public const string ConvertToBed = "Předělat na postel";
+        public const string BuildPylon = "Postavit základnu";
     }
 
     public static class OutlineColors
