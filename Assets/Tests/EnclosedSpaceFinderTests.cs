@@ -220,6 +220,22 @@ public class EnclosedSpaceFinderTests
     }
 
     [Test]
+    public void GetObjectsInSpace()
+    {
+        BuildRoom();
+        var inside = AddPlaceable(4, 2, 2, Both, false);    // ve dvou bunkach, vratit se ma jednou
+        AddPlaceable(12, 4, 1, Both, false);
+        AssertClosed(Inner);
+
+        var found = new List<Placeable>();
+        map.Get(found, output, Ksid.Door);
+        CollectionAssert.AreEqual(new[] { inside }, found);
+        found.Clear();
+        map.Get(found, output, Ksid.Bed);
+        Assert.IsEmpty(found);
+    }
+
+    [Test]
     public void FinderIsReusable()
     {
         BuildRoom();

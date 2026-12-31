@@ -211,6 +211,26 @@ namespace Assets.Scripts.Map
             }
         }
 
+        /// <summary>Objekty v danych bunkach. Indexy viz CellToCell, vraci je treba EnclosedSpaceFinder.</summary>
+        public void Get(List<Placeable> output, List<int> cellPositions, Ksid ksid, int tag = 0)
+        {
+            if (tag == 0)
+                tag = GetNextTag();
+
+            foreach (int cellPos in cellPositions)
+            {
+                foreach (var p in cells[cellPos])
+                {
+                    if (p.Tag != tag)
+                    {
+                        p.Tag = tag;
+                        if (ksids.IsParentOrEqual(p.Ksid, ksid))
+                            output.Add(p);
+                    }
+                }
+            }
+        }
+
         public void Get(List<Placeable> output, Vector2Int pos, Ksid ksid, ref int tag)
         {
             if (tag == 0)
