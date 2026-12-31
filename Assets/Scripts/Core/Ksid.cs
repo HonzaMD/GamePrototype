@@ -93,6 +93,7 @@ namespace Assets.Scripts.Core
         Bed,
         BasePylon,
         BaseWall,
+        BaseItem,
     }
 
     public static class KsidX

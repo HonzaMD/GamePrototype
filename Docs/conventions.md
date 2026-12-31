@@ -360,6 +360,7 @@ Každý `Placeable` má seznam `Connectable` komponent. Každý `Connectable` re
 | `MassTransfer` | Přenos hmotnosti (písek na objekt pod ním) |
 | `StickyBomb` | Přilepená výbušnina |
 | `OwnedByInventory` | Předmět je v inventáři |
+| `InsideBase` | Objekt patří k bázi (`BaseConnectable`, postel, truhla, hráč). Nejvýš jeden na objektu |
 
 ### Životní cyklus
 ```csharp

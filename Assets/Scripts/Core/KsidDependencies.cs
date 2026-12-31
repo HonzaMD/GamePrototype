@@ -199,6 +199,8 @@ namespace Assets.Scripts.Core
                 (Ksid.TreeTrunk, Ksid.BaseWall),
                 (Ksid.JoinerGlue, Ksid.BaseWall),
 
+                (Ksid.Bed, Ksid.BaseItem),
+                (Ksid.Chest, Ksid.BaseItem),
 
                 (Ksid.GrassLive, Ksid.Grass),
                 (Ksid.GrassCutOff, Ksid.Grass),

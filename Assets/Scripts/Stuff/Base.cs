@@ -1,5 +1,7 @@
 ﻿using Assets.Scripts.Bases;
+using Assets.Scripts.Core;
 using Assets.Scripts.Map;
+using Assets.Scripts.Utils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,36 +32,64 @@ namespace Assets.Scripts.Stuff
         private readonly List<BedRec> beds = new();
         private readonly List<ChestRec> chests = new();
 
-        private struct CharacterRec
+        private interface IRecord
+        {
+            BaseConnectable Connectable { get; }
+        }
+
+        private struct CharacterRec : IRecord
         {
             public Character3 Character;
             public Placeable ChPlaceable;
-            public BaseConnectable Connectable;
+            public BaseConnectable Connectable { get; set; }
             public Placeable Bed;
         }
 
-        private struct BedRec
+        private struct BedRec : IRecord
         {
             public Placeable Bed;
-            public BaseConnectable Connectable;
+            public BaseConnectable Connectable { get; set; }
             public Character3 Character;
         }
 
-        private struct ChestRec
+        private struct ChestRec : IRecord
         {
             public IHasInventory Inventory;
             public Placeable InvPlaceable;
-            public BaseConnectable Connectable;
+            public BaseConnectable Connectable { get; set; }
         }
 
 
-        internal void Disconnect(BaseConnectable baseConnectable)
+        /// <summary>Vola BaseConnectable, kdyz se vazba rusi (i zevnitr baze).</summary>
+        internal void Disconnect(BaseConnectable connectable)
         {
+            var ksid = connectable.Placeable.Ksid;
+            if (ksid.IsChildOfOrEq(Ksid.Bed))
+                RemoveRecord(beds, connectable);
+            else if (ksid.IsChildOfOrEq(Ksid.Chest))
+                RemoveRecord(chests, connectable);
+            else
+                RemoveRecord(characters, connectable);
+        }
+
+        private static void RemoveRecord<T>(List<T> records, BaseConnectable connectable) where T : struct, IRecord
+        {
+            for (int i = 0; i < records.Count; i++)
+            {
+                if (records[i].Connectable == connectable)
+                {
+                    records.RemoveAt(i);
+                    return;
+                }
+            }
         }
 
         public void Cleanup(bool goesToInventory)
         {
             Game.Instance.DeactivateObject(this);
+            DisconnectAll(characters);
+            DisconnectAll(beds);
+            DisconnectAll(chests);
             spaceCells.Clear();
             SetEnclosed(true);      // do poolu ve stavu jako v prefabu
         }
@@ -75,8 +105,60 @@ namespace Assets.Scripts.Stuff
             {
                 lastRefreshSpaceTime = Time.time;
                 var map = placeable.GetMap();
-                SetEnclosed(spaceFinder.TryFind(map, map.WorldToCell(placeable.Center), placeable.CellZ, spaceCells));
+                var myCell = map.WorldToCell(placeable.Center);
+                bool enclosed = spaceFinder.TryFind(map, myCell, placeable.CellZ, spaceCells);
+                // Pylon se dostal mimo posledni prostor, RefreshItems pak vsechno odpoji
+                if (!enclosed && !(map.CellToCell(myCell, out int cellPos) && spaceCells.Contains(cellPos)))
+                    spaceCells.Clear();
+                SetEnclosed(enclosed);
+                RefreshItems(map);
             }
+        }
+
+        // Tag dostane vsechno v prostoru (i hraci, ktere nehledam). Co ho nema, je venku.
+        private void RefreshItems(Map.Map map)
+        {
+            int tag = map.GetNextTag();
+            var items = ListPool<Placeable>.Rent();
+            map.Get(items, spaceCells, Ksid.BaseItem, tag);
+
+            DisconnectOutside(characters, tag);
+            DisconnectOutside(beds, tag);
+            DisconnectOutside(chests, tag);
+
+            foreach (var item in items)
+            {
+                if (!item.HasConnectable(ConnectableType.InsideBase))
+                    AddItem(item);
+            }
+            items.Return();
+        }
+
+        private void AddItem(Placeable item)
+        {
+            var connectable = Game.Instance.PrefabsStore.BaseConnectable.CreateCL(item.ParentForConnections);
+            connectable.Init(item, this);
+            if (item.Ksid.IsChildOfOrEq(Ksid.Bed))
+                beds.Add(new BedRec { Bed = item, Connectable = connectable });
+            else
+                chests.Add(new ChestRec { Inventory = item.GetComponent<IHasInventory>(), InvPlaceable = item, Connectable = connectable });
+        }
+
+        // Disconnect zaznam z pole odebere, proto od konce
+        private static void DisconnectOutside<T>(List<T> records, int tag) where T : struct, IRecord
+        {
+            for (int i = records.Count - 1; i >= 0; i--)
+            {
+                var connectable = records[i].Connectable;
+                if (connectable.Placeable.Tag != tag)
+                    connectable.Disconnect();
+            }
+        }
+
+        private static void DisconnectAll<T>(List<T> records) where T : struct, IRecord
+        {
+            for (int i = records.Count - 1; i >= 0; i--)
+                records[i].Connectable.Disconnect();
         }
 
         private void SetEnclosed(bool enclosed)

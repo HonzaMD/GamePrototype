@@ -1,8 +1,11 @@
 using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
 using Assets.Scripts.Map;
+using Assets.Scripts.Stuff;
+using Assets.Scripts.Utils;
 using NUnit.Framework;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 // Hledani uzavreneho prostoru nad skutecnou Map. Mistnost ma vnitrek x 2..7, y 2..6 a kolem kamennou stenu.
@@ -30,16 +33,19 @@ public class EnclosedSpaceFinderTests
     [SetUp]
     public void SetUp()
     {
-        // Ksid.IsChildOfOrEq se pta Game.Instance, bez otevrene herni sceny neni
+        // Vlastni Game, at testy nesahaji na otevrenou scenu
         previousGame = Game.Instance;
-        if (previousGame is null || previousGame.Ksids == null)
-        {
-            var go = new GameObject("Game");
-            go.SetActive(false);
-            toDestroy.Add(go);
-            var game = go.AddComponent<Game>();
-            game.OnAfterDeserialize();      // nastavi Instance a Ksids
-        }
+        var go = new GameObject("Game");
+        go.SetActive(false);
+        toDestroy.Add(go);
+        var game = go.AddComponent<Game>();
+        game.OnAfterDeserialize();      // nastavi Instance a Ksids
+        game.ConnectablePool = go.AddComponent<ConnectablesPool>();
+        game.PrefabsStore = ScriptableObject.CreateInstance<PrefabsStore>();
+        toDestroy.Add(game.PrefabsStore);
+        var connectable = new GameObject("BaseConnectable");
+        toDestroy.Add(connectable);
+        game.PrefabsStore.BaseConnectable = connectable.AddComponent<BaseConnectable>();
 
         singleCell = CreateSettings(false);
         doubleCell = CreateSettings(true);
@@ -247,6 +253,142 @@ public class EnclosedSpaceFinderTests
     }
 
 
+    [Test]
+    public void BaseConnectsBedsAndChests()
+    {
+        BuildRoom();
+        var pylon = AddPylon(4, 4);
+        var bed = AddItem(2, 2, Ksid.Bed);
+        var chest = AddItem(6, 2, Ksid.Chest);
+        var other = AddItem(5, 2, Ksid.Fruit);
+        var outside = AddItem(12, 4, Ksid.Chest);
+
+        RefreshBase(pylon);
+        Assert.AreEqual(pylon, BaseOf(bed));
+        Assert.AreEqual(pylon, BaseOf(chest));
+        Assert.IsNull(BaseOf(other));
+        Assert.IsNull(BaseOf(outside));
+
+        // zustava, i kdyz prostor uz uzavreny neni
+        RemoveStone(Right, 4);
+        RefreshBase(pylon);
+        Assert.IsFalse(pylon.IsEnclosed);
+        Assert.AreEqual(pylon, BaseOf(bed));
+    }
+
+    [Test]
+    public void BaseDisconnectsItemOutside()
+    {
+        BuildRoom();
+        var pylon = AddPylon(4, 4);
+        var bed = AddItem(2, 2, Ksid.Bed);
+        var chest = AddItem(6, 2, Ksid.Chest);
+        RefreshBase(pylon);
+
+        MoveTo(chest, 12, 4);
+        RefreshBase(pylon);
+        Assert.IsNull(BaseOf(chest));
+        Assert.AreEqual(pylon, BaseOf(bed));
+
+        MoveTo(chest, 6, 2);
+        RefreshBase(pylon);
+        Assert.AreEqual(pylon, BaseOf(chest));
+    }
+
+    [Test]
+    public void BaseForgetsBrokenConnection()
+    {
+        BuildRoom();
+        var pylon = AddPylon(4, 4);
+        var beds = new[] { AddItem(2, 2, Ksid.Bed), AddItem(3, 2, Ksid.Bed), AddItem(6, 2, Ksid.Bed) };
+        RefreshBase(pylon);
+
+        beds[1].GetComponentInChildren<BaseConnectable>().Disconnect();
+        Assert.IsNull(BaseOf(beds[1]));
+        RefreshBase(pylon);
+        foreach (var bed in beds)
+            Assert.AreEqual(1, bed.GetComponentsInChildren<BaseConnectable>().Length);
+    }
+
+    [Test]
+    public void SecondBaseWaitsForFirst()
+    {
+        BuildRoom();
+        var first = AddPylon(4, 4);
+        var second = AddPylon(6, 4);
+        var bed = AddItem(2, 2, Ksid.Bed);
+        RefreshBase(first);
+        RefreshBase(second);
+        Assert.AreEqual(first, BaseOf(bed));
+
+        first.Cleanup(false);
+        Assert.IsNull(BaseOf(bed));
+        RefreshBase(second);
+        Assert.AreEqual(second, BaseOf(bed));
+    }
+
+    [Test]
+    public void PylonOutsideLosesItems()
+    {
+        BuildRoom();
+        var pylon = AddPylon(4, 4);
+        var bed = AddItem(2, 2, Ksid.Bed);
+        RefreshBase(pylon);
+
+        MoveTo(pylon.GetComponent<Placeable>(), 12, 4);
+        RefreshBase(pylon);
+        Assert.IsFalse(pylon.IsEnclosed);
+        Assert.IsNull(BaseOf(bed));
+    }
+
+
+    private Placeable AddItem(int x, int y, Ksid ksid) => AddPlaceable(x, y, 1, Plane0, false, ksid: ksid);
+
+    private Base AddPylon(int x, int y)
+    {
+        var level = new GameObject("Level");
+        toDestroy.Add(level);
+        // GetMap hleda LevelLabel v rodicich
+        var label = level.AddComponent<LevelLabel>();
+        typeof(LevelLabel).GetField("Map", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(label, map);
+
+        var p = AddItem(x, y, Ksid.BasePylon);
+        p.transform.SetParent(level.transform, true);
+        var pylon = p.gameObject.AddComponent<Base>();
+        pylon.OnlineModel = AddModel(p, true);
+        pylon.BrokenModel = AddModel(p, false);
+        pylon.AfterMapPlaced(map, p, false);
+        return pylon;
+    }
+
+    private static Transform AddModel(Placeable p, bool active)
+    {
+        var go = new GameObject("Model");
+        go.transform.SetParent(p.transform, false);
+        go.SetActive(active);
+        return go.transform;
+    }
+
+    private static void RefreshBase(Base pylon)
+    {
+        // jinak by se cekalo na interval
+        typeof(Base).GetField("lastRefreshSpaceTime", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(pylon, -100f);
+        pylon.GameUpdate1Sec();
+    }
+
+    private static Base BaseOf(Placeable p)
+    {
+        var connectable = p.GetComponentInChildren<BaseConnectable>();
+        return connectable ? connectable.Base : null;
+    }
+
+    private void MoveTo(Placeable p, int x, int y)
+    {
+        map.Remove(p);
+        p.transform.position = map.CellToWorld(new Vector2Int(x, y));
+        map.Add(p);
+    }
+
     private void AssertClosed(int cellCount, Vector2Int? start = null, int cellZ = 0)
     {
         Assert.IsTrue(finder.TryFind(map, start ?? center, cellZ, output), "Prostor ma byt uzavreny");
@@ -294,7 +436,7 @@ public class EnclosedSpaceFinderTests
     }
 
     // full: FullEx jako kamen, jinak tenka stena. opened: jako otevrene dvere, mimo rovinu a bez CellBlocking.
-    private Placeable AddPlaceable(int x, int y, int width, int planes, bool full, bool opened = false)
+    private Placeable AddPlaceable(int x, int y, int width, int planes, bool full, bool opened = false, Ksid ksid = Ksid.Door)
     {
         var go = new GameObject($"{(full ? "Stone" : "Wall")} {x},{y}");
         toDestroy.Add(go);
@@ -304,9 +446,9 @@ public class EnclosedSpaceFinderTests
         var pos = map.CellToWorld(new Vector2Int(x, y));
         go.transform.position = new Vector3(pos.x, pos.y, z);
 
-        var p = go.AddComponent<Placeable>();
+        var p = go.AddComponent<PlaceableSibling>();
         p.Settings = planes == Both ? doubleCell : singleCell;
-        p.Ksid = full ? Ksid.StoneBlock : Ksid.Door;
+        p.Ksid = full ? Ksid.StoneBlock : ksid;
         p.PosOffset = Vector2.zero;
         p.Size = new Vector2(width * Map.CellSize2d.x, Map.CellSize2d.y);
         var flags = opened ? SubCellFlags.Free : full ? SubCellFlags.Full : SubCellFlags.Part;

@@ -23,6 +23,9 @@ namespace Assets.Scripts.Stuff
         public override void Disconnect()
         {
             Base.Disconnect(this);
+            Placeable = null;
+            Base = null;
+            Game.Instance.ConnectablePool.Store(this, Game.Instance.PrefabsStore.BaseConnectable);
         }
     }
 }
