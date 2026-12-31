@@ -89,6 +89,7 @@ namespace Assets.Scripts.Core
                 (Ksid.Explosive, Ksid.HasDeathOverride),
                 (Ksid.Dirt, Ksid.HasDeathOverride),
                 (Ksid.Bed, Ksid.HasDeathOverride),
+                (Ksid.BasePylon, Ksid.HasDeathOverride),
 
                 (Ksid.SpFixed, Ksid.SpNode),
                 (Ksid.SpMoving, Ksid.SpNode),

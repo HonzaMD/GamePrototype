@@ -1,5 +1,6 @@
 using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
+using Assets.Scripts.Core.Inventory;
 using Assets.Scripts.Map;
 using Assets.Scripts.Stuff;
 using Assets.Scripts.Utils;
@@ -7,6 +8,7 @@ using NUnit.Framework;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 // Hledani uzavreneho prostoru nad skutecnou Map. Mistnost ma vnitrek x 2..7, y 2..6 a kolem kamennou stenu.
 public class EnclosedSpaceFinderTests
@@ -29,6 +31,7 @@ public class EnclosedSpaceFinderTests
     private PlaceableSettings doubleCell;
     private Map map;
     private Game previousGame;
+    private UnityEngine.UIElements.Label announced;
 
     [SetUp]
     public void SetUp()
@@ -46,6 +49,9 @@ public class EnclosedSpaceFinderTests
         var connectable = new GameObject("BaseConnectable");
         toDestroy.Add(connectable);
         game.PrefabsStore.BaseConnectable = connectable.AddComponent<BaseConnectable>();
+
+        game.Hud = go.AddComponent<Hud>();
+        typeof(Hud).GetProperty(nameof(Hud.Announcer)).SetValue(game.Hud, CreateAnnouncer());
 
         singleCell = CreateSettings(false);
         doubleCell = CreateSettings(true);
@@ -204,10 +210,12 @@ public class EnclosedSpaceFinderTests
         AssertOpen(new Vector2Int(Right, 4));
     }
 
-    [TestCase(20, 20, true)]
-    [TestCase(21, 20, false)]
-    public void SizeLimit(int width, int height, bool closed)
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    public void SizeLimit(int extraWidth, bool closed)
     {
+        const int height = 25;      // MaxCells musi byt jeho nasobek
+        int width = EnclosedSpaceFinder.MaxCells / height + extraWidth;
         NewMap(30, 30);
         BuildFrame(1, 1, width + 2, height + 2);
         if (closed)
@@ -274,6 +282,32 @@ public class EnclosedSpaceFinderTests
         RefreshBase(pylon);
         Assert.IsFalse(pylon.IsEnclosed);
         Assert.AreEqual(pylon, BaseOf(bed));
+    }
+
+    [Test]
+    public void BaseAnnouncesChange()
+    {
+        BuildRoom();
+        var pylon = AddPylon(4, 4);
+        RefreshBase(pylon);
+        AssertAnnounced(null);
+
+        RemoveStone(Right, 4);
+        RefreshBase(pylon);
+        AssertAnnounced(Announcements.BaseBroken);
+        RefreshBase(pylon);
+        AssertAnnounced(null);
+
+        AddStone(Right, 4);
+        RefreshBase(pylon);
+        AssertAnnounced(Announcements.BaseRepaired);
+
+        // uklid rozborene baze nic nehlasi
+        RemoveStone(Right, 4);
+        RefreshBase(pylon);
+        AssertAnnounced(Announcements.BaseBroken);
+        pylon.Cleanup(false);
+        AssertAnnounced(null);
     }
 
     // Tak zakladnu stavi Converter
@@ -401,6 +435,25 @@ public class EnclosedSpaceFinderTests
         // jinak by se cekalo na interval
         typeof(Base).GetField("lastRefreshSpaceTime", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(pylon, -100f);
         pylon.GameUpdate1Sec();
+    }
+
+    private Announcer CreateAnnouncer()
+    {
+        var root = new VisualElement();
+        root.Add(new VisualElement { name = "Top" });
+        var area = new VisualElement { name = "AnnouncerArea" };
+        announced = new UnityEngine.UIElements.Label { name = "AnnouncerLabel" };
+        area.Add(announced);
+        root.Add(area);
+        return new Announcer(root);
+    }
+
+    // Zkontroluje zobrazenou zpravu a necha ji zmizet
+    private void AssertAnnounced(string text)
+    {
+        bool visible = announced.style.display.value == DisplayStyle.Flex;
+        Assert.AreEqual(text, visible ? announced.text : null);
+        Game.Instance.Hud.Announcer.Update(10f);
     }
 
     private static Base BaseOf(Placeable p)

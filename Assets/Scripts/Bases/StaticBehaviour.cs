@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Core;
+using Assets.Scripts.Core.Inventory;
 using Assets.Scripts.Map;
 using Assets.Scripts.Stuff;
 using Assets.Scripts.Utils;
@@ -102,6 +103,9 @@ namespace Assets.Scripts.Bases
 
             if (label.KsidGet.IsChildOf(Ksid.HasDeathOverride))
             {
+                if (label.KsidGet.IsChildOfOrEq(Ksid.BasePylon) && label.TryGetComponent(out Base pylon) && pylon.IsEnclosed)
+                    Game.Instance.Hud.Announcer.Announce(Announcements.BaseBroken, AnnounceStyle.Danger);
+
                 if (TryDieExploding(label, damageType)) 
                     return;
                 if (TryDieShattering(label, damageType))

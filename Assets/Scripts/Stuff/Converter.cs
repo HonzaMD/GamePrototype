@@ -285,7 +285,7 @@ namespace Assets.Scripts.Stuff
         {
             if (!bedFits)
             {
-                character.Announce(Announcements.NotEnoughSpace, AnnounceStyle.Warning);
+                character.Announce(Announcements.BuildBlocked, AnnounceStyle.Warning);
                 return false;
             }
             if (!TryPay(character))
@@ -348,7 +348,7 @@ namespace Assets.Scripts.Stuff
             Base.FindFreeItems(map, baseCells, baseItems);
 
             if (!pylon.IsFreeAt(center, null, null))
-                return Announcements.NotEnoughSpace;
+                return Announcements.BuildBlocked;
             if (!enclosed)
                 return Announcements.BaseNotEnclosed;
             if (!ContainsType(baseItems, Ksid.Bed))

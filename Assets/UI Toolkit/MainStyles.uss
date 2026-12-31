@@ -462,6 +462,10 @@ RepeatButton:hover {
     color: rgb(255, 160, 50);
 }
 
+.AnnounceDanger {
+    color: rgb(255, 60, 50);
+}
+
 .CursorText {
     position: absolute;
     left: 18px;

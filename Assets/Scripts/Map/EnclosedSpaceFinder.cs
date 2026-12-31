@@ -12,7 +12,7 @@ namespace Assets.Scripts.Map
     public class EnclosedSpaceFinder
     {
         /// <summary>Vetsi prostor (v xy bunkach vystupu, vcetne sten BaseWall) se za uzavreny nepocita.</summary>
-        public const int MaxCells = 250;
+        public const int MaxCells = 350;
 
         private enum CellKind { Free, Full, Wall }
 

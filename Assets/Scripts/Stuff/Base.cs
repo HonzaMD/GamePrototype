@@ -1,5 +1,6 @@
 ﻿using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
+using Assets.Scripts.Core.Inventory;
 using Assets.Scripts.Map;
 using Assets.Scripts.Utils;
 using System;
@@ -131,6 +132,8 @@ namespace Assets.Scripts.Stuff
                 // Pylon se dostal mimo posledni prostor, RefreshItems pak vsechno odpoji
                 if (!enclosed && !(map.CellToCell(myCell, out int cellPos) && spaceCells.Contains(cellPos)))
                     spaceCells.Clear();
+                if (enclosed != IsEnclosed)
+                    AnnounceEnclosed(enclosed);
                 SetEnclosed(enclosed);
                 RefreshItems(map);
             }
@@ -177,6 +180,14 @@ namespace Assets.Scripts.Stuff
         {
             for (int i = records.Count - 1; i >= 0; i--)
                 records[i].Connectable.Disconnect();
+        }
+
+        private static void AnnounceEnclosed(bool enclosed)
+        {
+            if (enclosed)
+                Game.Instance.Hud.Announcer.Announce(Announcements.BaseRepaired, AnnounceStyle.Info);
+            else
+                Game.Instance.Hud.Announcer.Announce(Announcements.BaseBroken, AnnounceStyle.Danger);
         }
 
         private void SetEnclosed(bool enclosed)

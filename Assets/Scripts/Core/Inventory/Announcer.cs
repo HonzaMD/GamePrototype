@@ -9,6 +9,7 @@ namespace Assets.Scripts.Core.Inventory
     {
         Info,
         Warning,
+        Danger,
     }
 
     // Texty zprav jako konstanty - Announce pak nealokuje.
@@ -18,11 +19,12 @@ namespace Assets.Scripts.Core.Inventory
         public const string BuildBlocked = "Stavba blokována.";
         public const string OutOfReach = "Mimo dosah.";
         public const string NotEnoughMaterial = "Nedostatek materiálu.";
-        public const string NotEnoughSpace = "Nedostatek prostoru.";
         public const string NoFloor = "Chybí pevná podlaha.";
         public const string BaseNotEnclosed = "Základna musí být v uzavřeném prostoru.";
         public const string BaseNeedsBed = "V základně musí být postel.";
         public const string BaseNeedsChest = "V základně musí být truhla.";
+        public const string BaseBroken = "Základna rozbořena!";
+        public const string BaseRepaired = "Základna opravena.";
         public const string FastMode = "Zrychlen čas.";
         public const string Pause = "Pauza.";
         public const string CantDoNow = "Zrovna to nejde.";
@@ -40,7 +42,7 @@ namespace Assets.Scripts.Core.Inventory
         private const float LongTime = 2f;
         private const float FadeTime = 0.3f;
 
-        private static readonly string[] styleClasses = { "AnnounceInfo", "AnnounceWarning" };
+        private static readonly string[] styleClasses = { "AnnounceInfo", "AnnounceWarning", "AnnounceDanger" };
 
         private struct Message
         {
