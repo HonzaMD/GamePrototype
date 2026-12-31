@@ -276,6 +276,33 @@ public class EnclosedSpaceFinderTests
         Assert.AreEqual(pylon, BaseOf(bed));
     }
 
+    // Tak zakladnu stavi Converter
+    [Test]
+    public void BaseTakesFoundSpace()
+    {
+        BuildRoom();
+        var first = AddPylon(4, 4);
+        var taken = AddItem(2, 2, Ksid.Bed);
+        RefreshBase(first);
+        var bed = AddItem(3, 2, Ksid.Bed);
+        var chest = AddItem(6, 2, Ksid.Chest);
+
+        AssertClosed(Inner);
+        var items = new List<Placeable>();
+        Base.FindFreeItems(map, output, items);
+        CollectionAssert.AreEquivalent(new[] { bed, chest }, items);
+
+        var second = AddPylon(6, 4);
+        second.InitSpace(output, items);
+        Assert.AreEqual(first, BaseOf(taken));
+        Assert.AreEqual(second, BaseOf(bed));
+        Assert.AreEqual(second, BaseOf(chest));
+
+        // dalsi overeni nic nezdvoji
+        RefreshBase(second);
+        Assert.AreEqual(1, bed.GetComponentsInChildren<BaseConnectable>().Length);
+    }
+
     [Test]
     public void BaseDisconnectsItemOutside()
     {

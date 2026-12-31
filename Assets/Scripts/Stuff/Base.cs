@@ -99,6 +99,27 @@ namespace Assets.Scripts.Stuff
             RefreshSpace();
         }
 
+        /// <summary>Preda nove postavene bazi uz nalezeny uzavreny prostor a veci z FindFreeItems.</summary>
+        public void InitSpace(List<int> cells, List<Placeable> items)
+        {
+            lastRefreshSpaceTime = Time.time;
+            spaceCells.Clear();
+            spaceCells.AddRange(cells);
+            foreach (var item in items)
+                AddItem(item);
+        }
+
+        /// <summary>Postele a truhly v danych bunkach, ktere jeste nepatri zadne bazi.</summary>
+        public static void FindFreeItems(Map.Map map, List<int> cells, List<Placeable> output, int tag = 0)
+        {
+            map.Get(output, cells, Ksid.BaseItem, tag);
+            for (int i = output.Count - 1; i >= 0; i--)
+            {
+                if (output[i].HasConnectable(ConnectableType.InsideBase))
+                    output.RemoveAt(i);
+            }
+        }
+
         private void RefreshSpace()
         {
             if (lastRefreshSpaceTime + refreshSpaceInterval < Time.time)
@@ -120,17 +141,14 @@ namespace Assets.Scripts.Stuff
         {
             int tag = map.GetNextTag();
             var items = ListPool<Placeable>.Rent();
-            map.Get(items, spaceCells, Ksid.BaseItem, tag);
+            FindFreeItems(map, spaceCells, items, tag);
 
             DisconnectOutside(characters, tag);
             DisconnectOutside(beds, tag);
             DisconnectOutside(chests, tag);
 
             foreach (var item in items)
-            {
-                if (!item.HasConnectable(ConnectableType.InsideBase))
-                    AddItem(item);
-            }
+                AddItem(item);
             items.Return();
         }
 

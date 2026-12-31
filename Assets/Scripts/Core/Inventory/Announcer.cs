@@ -20,6 +20,9 @@ namespace Assets.Scripts.Core.Inventory
         public const string NotEnoughMaterial = "Nedostatek materiálu.";
         public const string NotEnoughSpace = "Nedostatek prostoru.";
         public const string NoFloor = "Chybí pevná podlaha.";
+        public const string BaseNotEnclosed = "Základna musí být v uzavřeném prostoru.";
+        public const string BaseNeedsBed = "V základně musí být postel.";
+        public const string BaseNeedsChest = "V základně musí být truhla.";
         public const string FastMode = "Zrychlen čas.";
         public const string Pause = "Pauza.";
         public const string CantDoNow = "Zrovna to nejde.";

@@ -1,6 +1,7 @@
 using Assets.Scripts.Bases;
 using Assets.Scripts.Core;
 using Assets.Scripts.Core.Inventory;
+using Assets.Scripts.Map;
 using Assets.Scripts.Utils;
 using System.Collections.Generic;
 using UnityEngine;
@@ -38,8 +39,10 @@ namespace Assets.Scripts.Stuff
         private static bool bedFits;
         private static readonly List<(Label Material, int Count)> cost = new();     // kazdy material nejvys jednou
         private static Vector3 pylonPos;
-        private static bool pylonHasFloor;
-        private static bool pylonFits;
+        private static string pylonProblem;     // proc pylon postavit nejde (krome ceny), null = jde
+        private static readonly List<int> baseCells = new();
+        private static readonly List<Placeable> baseItems = new();      // volne postele a truhly v prostoru
+        private static readonly EnclosedSpaceFinder spaceFinder = new();
 
         public Converter(Placeable tool) => this.tool = tool;
 
@@ -301,15 +304,15 @@ namespace Assets.Scripts.Stuff
 
         private static Placeable PylonPrefab => Game.Instance.PrefabsStore.BasePylon;
 
-        // Bez podlahy, mista nebo materialu si klik taky zabere, obrys je cerveny a Do ohlasi duvod.
+        // Kdyz neco chybi, klik si taky zabere, obrys je cerveny a Do ohlasi duvod.
         private bool CanBuildPylon(Placeable bed, Character3 character, PlayerAction action)
         {
             if (!IsInReach(action.GetMousePosOnZPlane(bed.transform.position.z).XY(), PylonReach))
                 return false;
 
             var pylon = PylonPrefab;
-            pylonHasFloor = TryFindPylonPos(character, out pylonPos);
-            pylonFits = pylonHasFloor && pylon.IsFreeAt(pylonPos + (Vector3)(pylon.PosOffset + pylon.Size * 0.5f), null, null);
+            bool hasFloor = TryFindPylonPos(character, out pylonPos);
+            pylonProblem = hasFloor ? FindPylonProblem(bed.GetMap()) : Announcements.NoFloor;
 
             var prefabs = Game.Instance.PrefabsStore;
             cost.Clear();
@@ -317,12 +320,52 @@ namespace Assets.Scripts.Stuff
             cost.Add((prefabs.GoldenGravel, GoldenGravelsPerPylon));
             cost.Add((prefabs.PointLight, LightsPerPylon));
 
-            bool allowed = pylonFits && HasMaterial(character);
+            bool allowed = pylonProblem == null && HasMaterial(character);
             action.SetOutline(ActionKind.HandActivate, allowed ? OutlineColors.Allowed : OutlineColors.Blocked, ActionTexts.BuildPylon);
             action.AddOutlined(bed);
-            if (pylonHasFloor)
+            if (hasFloor)
+            {
                 action.AddPreview(pylon, pylonPos);
+                foreach (var item in baseItems)
+                {
+                    if (item != bed)
+                        action.AddOutlined(item);
+                }
+            }
             return true;
+        }
+
+        // Otestuje pylon na pylonPos, naplni baseCells a baseItems.
+        private static string FindPylonProblem(Map.Map map)
+        {
+            baseCells.Clear();
+            baseItems.Clear();
+
+            var pylon = PylonPrefab;
+            var center = pylonPos + (Vector3)(pylon.PosOffset + pylon.Size * 0.5f);
+            int cellZ = pylonPos.z < Map.Map.CellSize.z * 0.5f ? 0 : 1;
+            bool enclosed = spaceFinder.TryFind(map, map.WorldToCell(center), cellZ, baseCells);
+            Base.FindFreeItems(map, baseCells, baseItems);
+
+            if (!pylon.IsFreeAt(center, null, null))
+                return Announcements.NotEnoughSpace;
+            if (!enclosed)
+                return Announcements.BaseNotEnclosed;
+            if (!ContainsType(baseItems, Ksid.Bed))
+                return Announcements.BaseNeedsBed;
+            if (!ContainsType(baseItems, Ksid.Chest))
+                return Announcements.BaseNeedsChest;
+            return null;
+        }
+
+        private static bool ContainsType(List<Placeable> items, Ksid ksid)
+        {
+            foreach (var item in items)
+            {
+                if (item.Ksid.IsChildOfOrEq(ksid))
+                    return true;
+            }
+            return false;
         }
 
         // Na x hrace v opacne rovine, na podlaze te roviny. Podlaha musi byt staticka a ne postel.
@@ -345,9 +388,9 @@ namespace Assets.Scripts.Stuff
 
         private static bool TryBuildPylon(Placeable bed, Character3 character)
         {
-            if (!pylonFits)
+            if (pylonProblem != null)
             {
-                character.Announce(pylonHasFloor ? Announcements.NotEnoughSpace : Announcements.NoFloor, AnnounceStyle.Warning);
+                character.Announce(pylonProblem, AnnounceStyle.Warning);
                 return false;
             }
             if (!TryPay(character))
@@ -355,6 +398,7 @@ namespace Assets.Scripts.Stuff
 
             var pylon = PylonPrefab.Create(bed.LevelGroup, pylonPos, bed.GetMap());
             SpConnectionFinder.ConnectOne(pylon);
+            pylon.GetComponent<Base>().InitSpace(baseCells, baseItems);
             return true;
         }
     }

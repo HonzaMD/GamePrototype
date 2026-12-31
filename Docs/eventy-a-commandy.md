@@ -247,7 +247,7 @@ interface ITargetAction
 
 Společný průběh pro „najdi pod myší, otestuj, zapamatuj si cíl, při kliku najdi a otestuj znovu“. `InputController.TryAimTarget` ho volá v `Update`, `TryDoTarget` ve `FixedUpdate` s paprskem z okamžiku kliknutí. Pozici myši proto ber z `action.GetMousePosOnZPlane`, ne z `InputControlleru`.
 
-Implementace: `InputController.InteractAction` (volá `IInteractive`) a `Converter` (`Ksid.Convertable`, přeměna žebříku na dveře, dvou utržených trav na postel a stavba pylonu základny u postele, volá ho `DirtBuilder`).
+Implementace: `InputController.InteractAction` (volá `IInteractive`) a `Converter` (`Ksid.Convertable`, přeměna žebříku na dveře, dvou utržených trav na postel a stavba pylonu základny u postele – v uzavřeném prostoru s postelí a truhlou, volá ho `DirtBuilder`).
 
 ### `IHandAimer` — kurzor držené věci
 
