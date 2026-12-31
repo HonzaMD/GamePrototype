@@ -22,6 +22,7 @@ namespace Assets.Scripts.Core
     {
         private readonly List<Label> outlined = new();
         private readonly List<(Label Prefab, Vector3 Position)> previews = new();
+        private readonly List<(Label Material, int Count, bool Enough)> costs = new();
 
         public ActionKind Kind { get; private set; }
         public string Text { get; private set; }
@@ -30,6 +31,7 @@ namespace Assets.Scripts.Core
         public Color OutlineColor { get; private set; }
         public List<Label> Outlined => outlined;
         public List<(Label Prefab, Vector3 Position)> Previews => previews;
+        public List<(Label Material, int Count, bool Enough)> Costs => costs;
 
         /// <summary>Objekt pod mysi, kteremu klik patri, vyplnuje InputController. Klik ho nese do FixedUpdate.</summary>
         public Label Target { get; private set; }
@@ -59,6 +61,9 @@ namespace Assets.Scripts.Core
         /// <summary>Obrys prefabu, ktery ve svete jeste neni. Barva je spolecna se SetOutline.</summary>
         public void AddPreview(Label prefab, Vector3 position) => previews.Add((prefab, position));
 
+        /// <summary>Cena v materialu, kresli se pod textem. Bez enough je cislo cervene. Volat az po Set*, to ceny maze.</summary>
+        public void AddCost(Label material, int count, bool enough) => costs.Add((material, count, enough));
+
         /// <summary>Jen popis u mysi. S kind Default zustava klik volny pro dalsi zdroje.</summary>
         public void SetText(ActionKind kind, string text) => Init(kind, text);
 
@@ -83,6 +88,7 @@ namespace Assets.Scripts.Core
             OutlineColor = default;
             outlined.Clear();
             previews.Clear();
+            costs.Clear();
             Target = null;
         }
     }

@@ -136,6 +136,9 @@
         <ui:Button name="bulkDragElement" picking-mode="Ignore" class="InventoryButton BulkDragGhost" style="display: none;">
             <ui:Label text="0" name="bulkDragNum" picking-mode="Ignore" class="InventoryNum" />
         </ui:Button>
-        <ui:Label name="CursorLabel" picking-mode="Ignore" class="CursorText" style="display: none;" />
+        <ui:VisualElement name="CursorInfo" picking-mode="Ignore" class="CursorInfo" style="display: none;">
+            <ui:Label name="CursorLabel" picking-mode="Ignore" class="CursorText" />
+            <ui:VisualElement name="CursorCosts" picking-mode="Ignore" class="CursorCosts" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

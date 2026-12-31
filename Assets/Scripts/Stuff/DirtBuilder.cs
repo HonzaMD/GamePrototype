@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Stuff
 {
-    // Drzeny nastroj: mire kurzorem na bunku v dosahu a za 16 gravelu v ni postavi hlinu.
+    // Drzeny nastroj: mire kurzorem na bunku v dosahu a za GravelCost gravelu v ni postavi hlinu.
     // Misti marker (zeleny = volno, cerveny = blokovano) pres InputController.
     // Prednost ma premena objektu pod kurzorem (Converter).
     [RequireComponent(typeof(PlaceableSibling))]
@@ -34,6 +34,7 @@ namespace Assets.Scripts.Stuff
         }
 
         // Marker (i cerveny) si zabere klik. Mimo dosah nebo bez materialu zustava klik volny.
+        // Cena se ukazuje jen nad bunkou, kde se da stavet.
         public void UpdateAim(Character3 character, PlayerAction action)
         {
             var ic = Game.Instance.InputController;
@@ -42,12 +43,21 @@ namespace Assets.Scripts.Stuff
 
             var toKill = ListPool<Placeable>.Rent();
             var state = Evaluate(character, toKill, out var map, out var cell);
-            toKill.Return();
 
             if (state == AimState.Free)
+            {
                 action.SetMarker(ActionKind.HandActivate, ic.CellMarkerGreen, map.CellToWorld(cell));
+                action.AddCost(Game.Instance.PrefabsStore.Gravel, GravelCost, true);
+            }
             else if (state == AimState.Blocked)
+            {
                 action.SetMarker(ActionKind.HandActivate, ic.CellMarkerRed, map.CellToWorld(cell));
+            }
+            else if (state == AimState.NoMaterial && DirtFactory.CollectCellForDirt(map, cell, toKill))
+            {
+                action.AddCost(Game.Instance.PrefabsStore.Gravel, GravelCost, false);
+            }
+            toKill.Return();
         }
 
         public void Activate(Character3 character)

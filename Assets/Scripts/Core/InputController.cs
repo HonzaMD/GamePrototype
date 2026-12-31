@@ -363,7 +363,7 @@ namespace Assets.Scripts.Core
             }
         }
 
-        // Jedine misto, ktere PlayerAction kresli: marker, obrys a popis u mysi.
+        // Jedine misto, ktere PlayerAction kresli: marker, obrys, popis a cenu u mysi.
         private void PresentAction()
         {
             SetActiveMarker(action.Marker);
@@ -380,7 +380,7 @@ namespace Assets.Scripts.Core
                     highlights.SubmitPreview(prefab, position);
             }
 
-            Game.Instance.Hud.ShowCursorText(action.Text);
+            Game.Instance.Hud.ShowCursorInfo(action.Text, action.Costs);
         }
 
         // Klik v InventoryVisualizer - kdykoli behem framu. Provede ho postava ve fixed kroku.

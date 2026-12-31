@@ -16,8 +16,13 @@ namespace Assets.Scripts.Core.Inventory
 
         private UiLabel fpsLabel;
         private UiLabel debugModeLabel;
+        private VisualElement cursorInfo;
         private UiLabel cursorLabel;
+        private VisualElement cursorCosts;
         private string shownCursorText;
+        private const string CursorCostMissingClass = "CursorCostMissing";
+        private readonly List<(Label Material, int Count, bool Enough)> shownCosts = new();
+        private readonly List<CostView> costViews = new();      // jen pribyvaji, prebytecne se skryji
         private DebugMode shownDebugMode;
         private VisualElement console;
         private VisualElement inventory;
@@ -57,9 +62,15 @@ namespace Assets.Scripts.Core.Inventory
             debugModeLabel = doc.rootVisualElement.Q<UiLabel>("DebugModeLabel");
             shownDebugMode = DebugMode.None;
             debugModeLabel.style.display = DisplayStyle.None;
-            cursorLabel = doc.rootVisualElement.Q<UiLabel>("CursorLabel");
+            cursorInfo = doc.rootVisualElement.Q<VisualElement>("CursorInfo");
+            cursorInfo.style.display = DisplayStyle.None;
+            cursorLabel = cursorInfo.Q<UiLabel>("CursorLabel");
             cursorLabel.style.display = DisplayStyle.None;
+            cursorCosts = cursorInfo.Q<VisualElement>("CursorCosts");
+            cursorCosts.Clear();
             shownCursorText = null;
+            shownCosts.Clear();
+            costViews.Clear();
             console = doc.rootVisualElement.Q<VisualElement>("Console");
             inventory = doc.rootVisualElement.Q<VisualElement>("Inventory");
             quickSlots = doc.rootVisualElement.Q<VisualElement>("QuickSlots");
@@ -212,9 +223,12 @@ namespace Assets.Scripts.Core.Inventory
                 actionButtonsHovered = false;   // skryty panel nemusi poslat MouseLeave
         }
 
-        /// <summary>Popis akce vedle mysi, null = zadny. Vola InputController kazdy snimek.</summary>
-        internal void ShowCursorText(string text)
+        /// <summary>Popis akce vedle mysi (null = zadny) a pod nim jeji cena. Vola InputController kazdy snimek.</summary>
+        internal void ShowCursorInfo(string text, List<(Label Material, int Count, bool Enough)> costs)
         {
+            bool visible = text != null || costs.Count > 0;
+            cursorInfo.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+
             if (text != shownCursorText)
             {
                 shownCursorText = text;
@@ -222,13 +236,76 @@ namespace Assets.Scripts.Core.Inventory
                 if (text != null)
                     cursorLabel.text = text;
             }
-            if (text == null)
+            if (!AreCostsShown(costs))
+                RefreshCosts(costs);
+            if (!visible)
                 return;
 
             Vector2 mouse = Input.mousePosition;
             mouse.y = Screen.height - mouse.y;
-            var pos = cursorLabel.parent.WorldToLocal(RuntimePanelUtils.ScreenToPanel(cursorLabel.panel, mouse));
-            cursorLabel.style.translate = new Translate(pos.x, pos.y);     // odsazeni od kurzoru je v USS (.CursorText)
+            var pos = cursorInfo.parent.WorldToLocal(RuntimePanelUtils.ScreenToPanel(cursorInfo.panel, mouse));
+            cursorInfo.style.translate = new Translate(pos.x, pos.y);     // odsazeni od kurzoru je v USS (.CursorInfo)
+        }
+
+        private bool AreCostsShown(List<(Label Material, int Count, bool Enough)> costs)
+        {
+            if (costs.Count != shownCosts.Count)
+                return false;
+            for (int i = 0; i < costs.Count; i++)
+            {
+                var cost = costs[i];
+                var shown = shownCosts[i];
+                if (cost.Material != shown.Material || cost.Count != shown.Count || cost.Enough != shown.Enough)
+                    return false;
+            }
+            return true;
+        }
+
+        private void RefreshCosts(List<(Label Material, int Count, bool Enough)> costs)
+        {
+            shownCosts.Clear();
+            shownCosts.AddRange(costs);
+
+            while (costViews.Count < costs.Count)
+                costViews.Add(new CostView(cursorCosts));
+            for (int i = 0; i < costViews.Count; i++)
+            {
+                if (i < costs.Count)
+                    costViews[i].Show(costs[i].Material, costs[i].Count, costs[i].Enough);
+                else
+                    costViews[i].Hide();
+            }
+        }
+
+        // Jeden material v cene u mysi: pocet a ikona.
+        private sealed class CostView
+        {
+            private readonly VisualElement root;
+            private readonly UiLabel count;
+            private readonly VisualElement icon;
+
+            public CostView(VisualElement parent)
+            {
+                root = new VisualElement { pickingMode = PickingMode.Ignore };
+                root.AddToClassList("CursorCost");
+                count = new UiLabel { pickingMode = PickingMode.Ignore };
+                count.AddToClassList("CursorCostNum");
+                icon = new VisualElement { pickingMode = PickingMode.Ignore };
+                icon.AddToClassList("CursorCostIcon");
+                root.Add(count);
+                root.Add(icon);
+                parent.Add(root);
+            }
+
+            public void Show(Label material, int number, bool enough)
+            {
+                root.style.display = DisplayStyle.Flex;
+                count.text = NumberToString.Convert(number);
+                count.EnableInClassList(CursorCostMissingClass, !enough);
+                icon.style.backgroundImage = new StyleBackground(material.GetSettings().Icon);
+            }
+
+            public void Hide() => root.style.display = DisplayStyle.None;
         }
 
         internal void SetupInventory(Inventory inventory)

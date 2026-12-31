@@ -216,7 +216,7 @@ Viz: `Assets/Scripts/Utils/GameUpdates20Sec.cs`
 2. `IInteractive` objekty pod myší (`Ksid.Interactive`, pořadí z `MousePicker`), první `true` vyhrává.
 3. Nikdo → `ActionKind.Default`: použití držené věci (`IHoldActivate`), s prázdnou rukou sbírání.
 
-Testovací metoda dostane `PlayerAction` a nastaví v ní **buď** marker (`SetMarker`, libovolný scénový `Transform`), **nebo** obrys (`SetOutline` + `AddOutlined`, libovolná barva; `AddPreview` obkreslí prefab na místě, kde ještě nestojí), **nebo** jen text (`SetText`). `ActionKind` jiný než `Default` klik zabere a nižší priorita se už netestuje. S `Default` je nastavení jen informace a další zdroj ho může přepsat.
+Testovací metoda dostane `PlayerAction` a nastaví v ní **buď** marker (`SetMarker`, libovolný scénový `Transform`), **nebo** obrys (`SetOutline` + `AddOutlined`, libovolná barva; `AddPreview` obkreslí prefab na místě, kde ještě nestojí), **nebo** jen text (`SetText`). Cenu v materiálu přidá `AddCost` (až po `Set*`), kreslí se pod textem jako počet a ikona, při nedostatku červeně. `ActionKind` jiný než `Default` klik zabere a nižší priorita se už netestuje. S `Default` je nastavení jen informace a další zdroj ho může přepsat.
 
 - Nabízí se jen ve stavech `EmptyHands`, `ItemUse` a `Pickup` (klik ho zároveň ukončí). Ne s drženým E, s tlačítkem myši dole, nad GUI, ve spánku, v pauze a ve FastMode.
 - Klik nese `ActionKind`, cíl a paprsek v `PlayerInput`. Provádí se ve `FixedUpdate`, kde se **všechny podmínky testují znovu**; když neplatí, neprovede se nic, ani jiná akce.
@@ -258,7 +258,7 @@ interface IHandAimer
 }
 ```
 
-`DirtBuilder` nejdřív zkusí přeměnu (`Converter`), jinak nastaví marker s `HandActivate`. Ovoce (`Consumable`) přidá jen text „Sníst“ s `Default`.
+`DirtBuilder` nejdřív zkusí přeměnu (`Converter`), jinak nastaví marker s `HandActivate` a cenu. Ovoce (`Consumable`) přidá jen text „Sníst“ s `Default`.
 
 ---
 

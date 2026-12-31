@@ -111,10 +111,19 @@ namespace Assets.Scripts.Stuff
         {
             foreach (var (material, count) in cost)
             {
-                if (character.Inventory.CountConsumable(material) < count)
+                if (!HasMaterial(character, material, count))
                     return false;
             }
             return true;
+        }
+
+        private static bool HasMaterial(Character3 character, Label material, int count) => character.Inventory.CountConsumable(material) >= count;
+
+        // Preda cost k zobrazeni, volat az po SetOutline.
+        private static void ShowCost(Character3 character, PlayerAction action)
+        {
+            foreach (var (material, count) in cost)
+                action.AddCost(material, count, HasMaterial(character, material, count));
         }
 
         // Drzadlo nastroje ke kurzoru v rovine cile.
@@ -141,6 +150,7 @@ namespace Assets.Scripts.Stuff
 
             var color = HasMaterial(character) ? OutlineColors.Allowed : OutlineColors.Blocked;
             action.SetOutline(ActionKind.HandActivate, color, ActionTexts.ConvertToDoor);
+            ShowCost(character, action);
             foreach (var segment in sources)
                 action.AddOutlined(segment);
             return true;
@@ -240,6 +250,7 @@ namespace Assets.Scripts.Stuff
 
             bool allowed = bedFits && HasMaterial(character);
             action.SetOutline(ActionKind.HandActivate, allowed ? OutlineColors.Allowed : OutlineColors.Blocked, ActionTexts.ConvertToBed);
+            ShowCost(character, action);
             foreach (var grass in sources)
                 action.AddOutlined(grass);
             return true;
@@ -322,6 +333,7 @@ namespace Assets.Scripts.Stuff
 
             bool allowed = pylonProblem == null && HasMaterial(character);
             action.SetOutline(ActionKind.HandActivate, allowed ? OutlineColors.Allowed : OutlineColors.Blocked, ActionTexts.BuildPylon);
+            ShowCost(character, action);
             action.AddOutlined(bed);
             if (hasFloor)
             {
