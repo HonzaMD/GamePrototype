@@ -14,6 +14,8 @@ namespace Assets.Scripts.Stuff
     {
         private const int refreshSpaceInterval = 6;
         public string Name;
+        public Transform OnlineModel;
+        public Transform BrokenModel;
 
         private static readonly EnclosedSpaceFinder spaceFinder = new();
 
@@ -21,8 +23,8 @@ namespace Assets.Scripts.Stuff
         private readonly List<int> spaceCells = new();      // posledni uzavreny prostor, zustava i kdyz uz IsEnclosed neplati
         private float lastRefreshSpaceTime;
 
-        /// <summary>Stoji pylon v uzavrenem prostoru? Overuje se jednou za 8 sekund.</summary>
-        public bool IsEnclosed { get; private set; }
+        /// <summary>Stoji pylon v uzavrenem prostoru? Overuje se jednou za refreshSpaceInterval sekund, do prvniho overeni plati true.</summary>
+        public bool IsEnclosed { get; private set; } = true;
 
         private readonly List<CharacterRec> characters = new();
         private readonly List<BedRec> beds = new();
@@ -59,7 +61,7 @@ namespace Assets.Scripts.Stuff
         {
             Game.Instance.DeactivateObject(this);
             spaceCells.Clear();
-            IsEnclosed = false;
+            SetEnclosed(true);      // do poolu ve stavu jako v prefabu
         }
 
         public void GameUpdate1Sec()
@@ -73,13 +75,22 @@ namespace Assets.Scripts.Stuff
             {
                 lastRefreshSpaceTime = Time.time;
                 var map = placeable.GetMap();
-                IsEnclosed = spaceFinder.TryFind(map, map.WorldToCell(placeable.Center), placeable.CellZ, spaceCells);
+                SetEnclosed(spaceFinder.TryFind(map, map.WorldToCell(placeable.Center), placeable.CellZ, spaceCells));
             }
+        }
+
+        private void SetEnclosed(bool enclosed)
+        {
+            if (IsEnclosed == enclosed)
+                return;
+            IsEnclosed = enclosed;
+            OnlineModel.gameObject.SetActive(enclosed);
+            BrokenModel.gameObject.SetActive(!enclosed);
         }
 
         private void OnDrawGizmosSelected()
         {
-            if (!IsEnclosed)
+            if (!IsEnclosed || spaceCells.Count == 0)
                 return;
             var map = placeable.GetMap();
             Gizmos.color = new Color(0.3f, 1f, 0.35f, 0.3f);

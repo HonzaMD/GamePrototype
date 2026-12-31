@@ -87,10 +87,10 @@ namespace Assets.Scripts.Core.Highlight
             meshes = new List<PreviewMesh>();
             var toOrigin = Matrix4x4.Translate(-prefab.transform.position);
             var renderers = ListPool<Renderer>.Rent();
-            CollectRenderers(prefab.transform, renderers);
+            CollectRenderers(prefab.transform, renderers, true);
             foreach (var r in renderers)
             {
-                if (r is MeshRenderer && r.enabled && r.gameObject.activeSelf && r.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
+                if (r is MeshRenderer && r.enabled && r.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
                     meshes.Add(new PreviewMesh(filter.sharedMesh, toOrigin * r.transform.localToWorldMatrix));
             }
             renderers.Return();
@@ -101,14 +101,15 @@ namespace Assets.Scripts.Core.Highlight
         private void Mark(Label label)
         {
             var renderers = ListPool<Renderer>.Rent();
-            CollectRenderers(label.transform, renderers);
+            CollectRenderers(label.transform, renderers, false);
             foreach (var r in renderers)
                 r.renderingLayerMask |= RenderingLayerBit;
             marked.Add(label, renderers);
         }
 
         // Renderery labelu a jeho synu. Do killable labelu (samostatny objekt) a IConnectable (spoj) se nesestupuje.
-        private static void CollectRenderers(Transform root, List<Renderer> output)
+        // onlyActive: preskoci vypnute vetve. Podle activeSelf, prefab nema activeInHierarchy nikdy.
+        private static void CollectRenderers(Transform root, List<Renderer> output, bool onlyActive)
         {
             var stack = ListPool<Transform>.Rent();
             stack.Add(root);
@@ -117,6 +118,8 @@ namespace Assets.Scripts.Core.Highlight
                 var t = stack[^1];
                 stack.RemoveAt(stack.Count - 1);
                 if (t != root && ((t.TryGetComponent(out Label l) && l.CanBeKilled) || t.TryGetComponent(out IConnectable _)))
+                    continue;
+                if (onlyActive && t != root && !t.gameObject.activeSelf)
                     continue;
                 if (t.TryGetComponent(out Renderer r))
                     output.Add(r);
