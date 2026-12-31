@@ -260,7 +260,7 @@ namespace Assets.Scripts.Map
             return posFl.x >= 0 && posFl.y >= 0 && posFl.x < mapSize.x && posFl.y < mapSize.y;
         }
 
-        protected bool CellToCell(Vector2Int pos, out int cellPos)
+        public bool CellToCell(Vector2Int pos, out int cellPos)
         {
             cellPos = pos.y * sizex + pos.x;
             return pos.x >= 0 && pos.y >= 0 && pos.x < mapSize.x && pos.y < mapSize.y;
@@ -278,7 +278,7 @@ namespace Assets.Scripts.Map
             return new Vector2(cPoss.x * cellSize2D.x, cPoss.y * cellSize2D.y) + mapOffset;
         }
 
-        protected Vector2Int CellToCell(int cellPoss)
+        public Vector2Int CellToCell(int cellPoss)
         {
             return new Vector2Int(cellPoss % sizex, cellPoss / sizex);
         }

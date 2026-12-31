@@ -131,9 +131,9 @@
     <Compile Include="Assets\Scripts\Bases\StickyBase.cs" />
     <Compile Include="Assets\Scripts\Utils\ExposureMaskPass.cs" />
     <Compile Include="Assets\Scripts\Core\KsidDependencies.cs" />
+    <Compile Include="Assets\Scripts\Stuff\BaseConnectable.cs" />
     <Compile Include="Assets\Scripts\Stuff\Vegetation\WindMaterials.cs" />
     <Compile Include="Assets\Scripts\Core\InputController.cs" />
-    <Compile Include="Assets\Scripts\Stuff\BaseConnectable.cs" />
     <Compile Include="Assets\Scripts\Stuff\LightVariantRegion.cs" />
     <Compile Include="Assets\Scripts\Map\PrefabsStore.cs" />
     <Compile Include="Assets\Scripts\Utils\GOTags.cs" />
@@ -219,6 +219,7 @@
     <Compile Include="Assets\Scripts\Ai\Jump\JumpTrajectories.cs" />
     <Compile Include="Assets\Scripts\Ai\MonsterBrain.PickUp.cs" />
     <Compile Include="Assets\Scripts\Bases\Label.cs" />
+    <Compile Include="Assets\Scripts\Map\EnclosedSpaceFinder.cs" />
     <Compile Include="Assets\Scripts\Map\Cell.cs" />
     <Compile Include="Assets\Scripts\Map\OBBCellTest.cs" />
     <Compile Include="Assets\Scripts\Core\DebugModes.cs" />

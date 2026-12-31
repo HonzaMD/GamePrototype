@@ -193,6 +193,13 @@ namespace Assets.Scripts.Core
 
                 (Ksid.Ladder, Ksid.ThinWall),
                 (Ksid.Door, Ksid.ThinWall),
+                (Ksid.ThinWall, Ksid.BaseWall),
+                (Ksid.Dirt, Ksid.BaseWall),
+                (Ksid.HotBlock, Ksid.BaseWall),
+                (Ksid.TreeTrunk, Ksid.BaseWall),
+                (Ksid.JoinerGlue, Ksid.BaseWall),
+
+
                 (Ksid.GrassLive, Ksid.Grass),
                 (Ksid.GrassCutOff, Ksid.Grass),
             })

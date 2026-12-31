@@ -85,6 +85,7 @@ public class Character3 : ChLegsArms, IHasInventory
         inventory.SetQuickSlot(-3, Game.Instance.PrefabsStore.DirtBuilder);
         inventory.StoreProto(Game.Instance.PrefabsStore.Fruit, 4);
         inventory.StoreProto(Game.Instance.PrefabsStore.Shit, 14);
+        inventory.StoreProto(Game.Instance.PrefabsStore.GoldenGravel, 6);
     }
 
     // GameUpdate nepouziva: vstup vzorkuje InputController, prezentaci pro hrace si od postavy
