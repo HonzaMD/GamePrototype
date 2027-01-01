@@ -13,7 +13,7 @@ using UnityEngine.UIElements;
 using UnityTemplateProjects;
 
 [RequireComponent(typeof(PlaceableSibling), typeof(Rigidbody), typeof(Status))]
-public class Character3 : ChLegsArms, IHasInventory
+public class Character3 : ChLegsArms, IHasInventory, IControllable
 {
     // Jak dlouho po stisku skoku se skok jeste smi provest. Neni to zaplata na sync mezi
     // Update a FixedUpdate - je to buffer pro hrace, ktery zmackne skok tesne pred dopadem.
@@ -578,14 +578,18 @@ public class Character3 : ChLegsArms, IHasInventory
         }
     }
 
-    internal void ActivateInput(InputController inputController)
+    Transform IControllable.CameraAnchor => transform;
+    Vector2 IControllable.CameraPosition => transform.position;
+    Vector3 IControllable.Focus => ArmSphere.transform.position;
+
+    void IControllable.ActivateInput(InputController inputController)
     {
         this.inputController = inputController;
         inventory.ShowInQuickSlots();
         Game.Instance.Hud.SetupInventory(inventory);
     }
 
-    internal void DeactivateInput()
+    void IControllable.DeactivateInput()
     {
         if (inputController != null)
         {

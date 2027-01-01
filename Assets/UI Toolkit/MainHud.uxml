@@ -51,6 +51,12 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="BaseMenu" class="BaseMenu" style="display: none;">
+                <ui:VisualElement style="flex-direction: row;">
+                    <ui:Button text="Zůstat v základně" name="StayInBaseButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
+                </ui:VisualElement>
+                <ui:VisualElement name="BaseCharacters" class="BaseCharacters" />
+            </ui:VisualElement>
             <ui:VisualElement name="ActionButtons" style="flex-direction: row; align-self: flex-start; margin-top: 50px; margin-bottom: 50px; margin-left: 10px; margin-right: 10px; display: none;">
                 <ui:Button text="Ulev si" name="ShitButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />
                 <ui:Button text="Spát" name="SleepButton" class="InventoryButton" style="font-size: 20px; padding-left: 6px; padding-right: 6px;" />

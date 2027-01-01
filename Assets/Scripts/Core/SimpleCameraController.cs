@@ -190,10 +190,10 @@ namespace UnityTemplateProjects
             m_TargetCameraState.SetFromOther(m_StoredState);
         }
 
-        internal void PairWithCharacter(Character3 character)
+        internal void PairWith(Transform target, Vector2 position)
         {
-            SetAbsolutePosition(character.transform.position);
-            GetComponent<HDAdditionalCameraData>().volumeAnchorOverride = character.transform;
+            SetAbsolutePosition(position);
+            GetComponent<HDAdditionalCameraData>().volumeAnchorOverride = target;
         }
     }
 }

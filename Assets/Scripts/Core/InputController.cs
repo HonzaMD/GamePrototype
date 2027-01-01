@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 using Assets.Scripts.Bases;
 using Assets.Scripts.Utils;
 using Assets.Scripts.Core.Inventory;
+using Assets.Scripts.Stuff;
 
 namespace Assets.Scripts.Core
 {
@@ -45,6 +46,8 @@ namespace Assets.Scripts.Core
         public Label InventoryKey;              // klik v InventoryVisualizer
         public bool ShitPressed;                // tlacitko "Ulev si" v HUD
         public bool SleepTogglePressed;         // tlacitko "Spat" v HUD, cte ho InputController (ne postava)
+        public Base StayInBase;                 // tlacitko "Zustat v zakladne" v menu baze, cte ho InputController
+        public Character3 ReleaseFromBase;      // dvojklik na postavu v menu baze, cte ho InputController
         public Vector2 HoldAdjustShift;        // pohyb mysi kolmo na holdTarget, pro ItemAdjust
         public bool MoveModeTogglePressed;      // TEST MoveMode (smazat) - G
 
@@ -64,6 +67,8 @@ namespace Assets.Scripts.Core
             InventoryKey = null;
             ShitPressed = false;
             SleepTogglePressed = false;
+            StayInBase = null;
+            ReleaseFromBase = null;
             HoldAdjustShift = Vector2.zero;
         }
     }
@@ -71,7 +76,6 @@ namespace Assets.Scripts.Core
     public class InputController : MonoBehaviour, IActiveObject
     {
         public bool PendingRemove { get; set; }
-        public Character3 Character;
         public SimpleCameraController Camera;
         public ThrowController ThrowController;
 
@@ -88,8 +92,8 @@ namespace Assets.Scripts.Core
 
         public MousePicker MousePicker { get; } = new();
 
-        private int characterPos;
-        private readonly List<Character3> characters = new();
+        private readonly ControlGroup<Character3> characters = new();       // bez postav, ktere jsou v bazi
+        private readonly ControlGroup<Base> bases = new();
 
         // Mysi paprsek vzorkovany v GameUpdate. Uklada se i pozice kamery v okamziku vzorku:
         // GetMousePosOnZPlane z te dvojice rekonstruuje smer paprsku, a kdyby cetl pozici
@@ -103,35 +107,80 @@ namespace Assets.Scripts.Core
         private PlayerInput pending;
         private PlayerInput frame;
 
-        public List<Character3> Characters => characters;
+        public List<Character3> Characters => characters.Items;
+        public List<Base> Bases => bases.Items;
+
+        /// <summary>Naposledy vybrana baze. Null jen kdyz zadna neni.</summary>
+        public Base PrimaryBase => bases.Current;
+
+        /// <summary>Prave ovladany objekt, nebo null. Meni ho jen Control.</summary>
+        public IControllable Controlled { get; private set; }
+
+        // Null, kdyz se ovlada neco jineho. Bez Character vstup do sveta nikdo neprecte.
+        public Character3 Character => Controlled as Character3;
+        public Base ControlledBase => Controlled as Base;
+
+        /// <summary>Smi hrac prepnout na jinou postavu nebo bazi?</summary>
+        public bool CanSwitchControl => !Game.Instance.FastMode && !Game.Instance.IsSystemPaused;
 
         public ref readonly PlayerInput Frame => ref frame;
 
-        public void SetupCharacter()
+        /// <summary>Jedine misto, ktere prepina ovladani. Null = neovlada se nic.</summary>
+        public void Control(IControllable target)
         {
-            if (characterPos >= characters.Count)
-                characterPos = 0;
-            var old = Character;
+            if (Controlled == target)
+                return;
 
-            if (characters.Count == 0)
-            {
-                Character = null;
-            }
-            else
-            {
-                Character = characters[characterPos];
-            }
+            DropInputEdges();
+            Controlled?.DeactivateInput();
+            Controlled = target;
 
-            if (old != Character)
+            var hud = Game.Instance.Hud;
+            hud.CloseBaseMenu();
+            if (!Character)
+                hud.SetupInventory(null);
+            if (target == null)
+                return;
+
+            if (Character)
+                characters.Select(Character);
+            else if (ControlledBase)
+                bases.Select(ControlledBase);
+
+            Camera.PairWith(target.CameraAnchor, target.CameraPosition);
+            target.ActivateInput(this);
+            Game.Instance.TrySwitchWorlds(target.ActiveMap.Id);
+        }
+
+        /// <summary>Tab.</summary>
+        public void ControlNext() => Control(GetNextControlled());
+
+        // Cyklus: vsechny postavy, pak primarni baze. Neni-li kam, zustane, co je.
+        private IControllable GetNextControlled()
+        {
+            if (Controlled == null)
+                return (IControllable)characters.Current ?? bases.Current;
+
+            if (Character)
             {
-                DropInputEdges();
-                if (old)
-                    old.DeactivateInput();
-                if (Character)
+                var next = (IControllable)characters.NextAfter(Character) ?? bases.Current;
+                if (next != null)
+                    return next;
+            }
+            return characters.First ?? Controlled;
+        }
+
+        /// <summary>Zpet na naposledy ovladanou postavu. Neni-li zadna volna, zustane, co je.</summary>
+        public void ReturnToCharacter() => Control(characters.Current ?? Controlled);
+
+        internal void ControlCharacterInSelectedMap()
+        {
+            foreach (var character in characters.Items)
+            {
+                if (character.ActiveMap == Game.Instance.MapWorlds.SelectedMap)
                 {
-                    Camera.PairWithCharacter(Character);
-                    Character.ActivateInput(this);
-                    Game.Instance.TrySwitchWorlds(Character.ActiveMap.Id);
+                    Control(character);
+                    break;
                 }
             }
         }
@@ -142,51 +191,66 @@ namespace Assets.Scripts.Core
             Game.Instance.Hud.InvalidateStatusRow();
         }
 
+        // Po ovladane postave se na jinou samo neprepina, ceka se na hrace.
         public void RemoveCharacter(Character3 character)
         {
-            int index = characters.IndexOf(character);
-            if (index < 0)
+            if (!characters.Remove(character))
                 return;
-
-            characters.RemoveAt(index);
-
-            if (index == characterPos)
-            {
-                DropInputEdges();
-                character.DeactivateInput();
-                Character = null;
-                Game.Instance.Hud.SetupInventory(null);
-            }
-            else if (index < characterPos)
-            {
-                characterPos--;
-            }
-
+            if (Character == character)
+                Control(null);
             Game.Instance.Hud.InvalidateStatusRow();
         }
 
-        public void SetNextCharacter()
+        public void AddBase(Base pylon)
         {
-            characterPos++;
-            SetupCharacter();
+            bases.Add(pylon);
+            Game.Instance.Hud.InvalidateStatusRow();
         }
 
-        public void SetCharacter(int index)
+        /// <summary>Baze zanika. Jeji postavy uz musi byt zpatky v characters.</summary>
+        public void RemoveBase(Base pylon)
         {
-            characterPos = index;
-            SetupCharacter();
+            if (!bases.Remove(pylon))
+                return;
+            Game.Instance.Hud.CloseBaseMenu(pylon);
+            if (ControlledBase == pylon)
+                Control(characters.Current);
+            Game.Instance.Hud.InvalidateStatusRow();
         }
 
-        internal void SetCharacterInSelectedMap()
+        /// <summary>Postava klikla na pylon: jen menu, ovladani ji zustava.</summary>
+        internal void InteractWithBase(Base pylon)
         {
-            for (characterPos = 0; characterPos < characters.Count; characterPos++)
-            {
-                if (characters[characterPos].ActiveMap == Game.Instance.MapWorlds.SelectedMap)
-                {
-                    SetupCharacter();
-                    break;
-                }
-            }
+            bases.Select(pylon);
+            Game.Instance.Hud.OpenBaseMenuByCharacter(pylon);
+        }
+
+        private void StayInBase(Base pylon)
+        {
+            if (!Bases.Contains(pylon))
+                return;     // mezitim zanikla
+            var character = Character;
+            Control(pylon);
+            pylon.AddCharacter(character);
+        }
+
+        private void ReleaseFromBase(Character3 character)
+        {
+            if (!character.Placeable.HasConnectable(ConnectableType.InsideBase))
+                return;     // mezitim z baze vypadla nebo zanikla
+            character.Placeable.DisconnectConnectables(ConnectableType.InsideBase);     // vrati ji do characters
+            character.Wake();
+            Control(character);
+        }
+
+        /// <summary>Patri inventar ovladane postave? Z ciziho (spac v bazi) nejde veci pouzivat ani zahazovat.</summary>
+        internal bool ControlsInventory(Inventory.Inventory inventory) => Character && Character.Inventory == inventory;
+
+        /// <summary>Stred viditelnosti a svetla.</summary>
+        internal bool TryGetFocus(out Vector3 position)
+        {
+            position = Controlled != null ? Controlled.Focus : default;
+            return Controlled != null;
         }
 
         // Bezi jako prvni v Game.FixedUpdate: preda snimek vstupu pro cely fixed krok.
@@ -200,6 +264,10 @@ namespace Assets.Scripts.Core
             // Bezi pred smyckou objektu: usnuvsi postava tento krok uz nedostane, probuzena ano.
             if (frame.SleepTogglePressed && Character)
                 Character.ToggleSleep();
+            if (frame.StayInBase && Character)
+                StayInBase(frame.StayInBase);
+            if (frame.ReleaseFromBase)
+                ReleaseFromBase(frame.ReleaseFromBase);
         }
 
         public void GameUpdate()
@@ -216,8 +284,8 @@ namespace Assets.Scripts.Core
                 return;
             }
 
-            if (Character)
-                Camera.SetAbsolutePosition(Character.transform.position);
+            if (Controlled != null)
+                Camera.SetAbsolutePosition(Controlled.CameraPosition);
 
             var mousePos = Input.mousePosition;
             mousePos.z = Camera.Camera.nearClipPlane;
@@ -288,7 +356,7 @@ namespace Assets.Scripts.Core
                 var selectedKey = Game.Instance.Hud.SelectedInventoryKey;
                 if (selectedKey != null)
                 {
-                    if (Character)
+                    if (Game.Instance.Hud.IsControlledInventoryShown)
                         Character.Inventory.SetQuickSlot(slot, selectedKey);
                 }
                 else
@@ -401,6 +469,20 @@ namespace Assets.Scripts.Core
             pending.SleepTogglePressed = true;
         }
 
+        // Tlacitko "Zustat v zakladne" v menu baze. Ovladana postava v ni usne, provede se na zacatku fixed kroku.
+        public void RequestStayInBase(Base pylon)
+        {
+            if (CanSwitchControl && !Game.Instance.IsUserPaused)
+                pending.StayInBase = pylon;
+        }
+
+        // Dvojklik na postavu v menu baze. Probudi se a prevezme ovladani, provede se na zacatku fixed kroku.
+        public void RequestReleaseFromBase(Character3 character)
+        {
+            if (CanSwitchControl && !Game.Instance.IsUserPaused)
+                pending.ReleaseFromBase = character;
+        }
+
         // Rozpracovane hrany patri postave, pro kterou je hrac zmackl. Prenesene na jinou
         // by ji nechaly skocit nebo bodnout nozem, proto se pri prepnuti zahodi. Stejne tak
         // na konci pauzy hrace - fixed krok v ni nebezi a hrany by se provedly naraz.
@@ -414,7 +496,7 @@ namespace Assets.Scripts.Core
 
         public bool IsBLightVariant()
         {
-            var v = Character ? Character.ArmSphere.transform.position.XY() : Camera.transform.position.XY();
+            var v = TryGetFocus(out var focus) ? focus.XY() : Camera.transform.position.XY();
             return Game.Instance.MapWorlds.SelectedMap.LightVariantMap.Find(v.x, v.y);
         }
 

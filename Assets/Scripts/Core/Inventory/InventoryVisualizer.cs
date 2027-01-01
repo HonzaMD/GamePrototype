@@ -785,7 +785,7 @@ namespace Assets.Scripts.Core.Inventory
             private int CountMove(Vector2 mousePosition, out Inventory target, out bool toWorld, out int max)
             {
                 target = visualizer.GetInventoryUnderMouse(mousePosition);
-                toWorld = target == null && visualizer.primaryInventory != null && visualizer.IsOverWorld(mousePosition);
+                toWorld = target == null && Game.Instance.InputController.ControlsInventory(visualizer.primaryInventory) && visualizer.IsOverWorld(mousePosition);
                 if (target != null)
                 {
                     max = target.CanPaste(inventory, key);
@@ -861,7 +861,7 @@ namespace Assets.Scripts.Core.Inventory
 
             private void RequestAccess()
             {
-                if (Game.Instance.InputController.Character)
+                if (Game.Instance.InputController.ControlsInventory(visualizer.primaryInventory))
                     Game.Instance.InputController.RequestInventoryAccess(key);
             }
 

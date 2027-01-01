@@ -10,7 +10,7 @@ using UiLabel = UnityEngine.UIElements.Label;
 
 namespace Assets.Scripts.Core.Inventory
 {
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         public VisualTreeAsset ColumnTree;
 
@@ -34,6 +34,7 @@ namespace Assets.Scripts.Core.Inventory
         private Button fastModeButton;
         private Button pauseButton;
         private bool shownSleeping;
+        private bool shownInBase;
         private bool shownFastMode;
         private bool shownUserPause;
         private bool wasUserPause;
@@ -42,6 +43,8 @@ namespace Assets.Scripts.Core.Inventory
         private float announcerDt;
         private bool wasFastMode;
         private InventoryVisualizer inventoryVisualizer;
+        private Inventory controlledInventory;      // inventar ovladane postavy
+        private bool inventoryOpen;                 // hrac si ho otevrel (I). Otevrene menu baze ma prednost
         private Label[] quickSlotKeys = new Label[10];
         private bool inventoryHovered;
         private bool actionButtonsHovered;
@@ -53,7 +56,7 @@ namespace Assets.Scripts.Core.Inventory
 
         public Announcer Announcer { get; private set; }
         public Label SelectedInventoryKey => inventoryVisualizer.SelectedKey;
-        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered || (inventoryVisualizer != null && inventoryVisualizer.ItemDragActive);
+        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered || baseMenuHovered || (inventoryVisualizer != null && inventoryVisualizer.ItemDragActive);
 
         private void OnEnable()
         {
@@ -91,11 +94,14 @@ namespace Assets.Scripts.Core.Inventory
             shownSleeping = false;
             shownFastMode = false;
             shownUserPause = false;
+            shownInBase = false;
+            inventoryOpen = false;
+            InitBases(doc.rootVisualElement);
             DisableFocus(doc.rootVisualElement);
 
             InitQuickSlots(quickSlots);
             inventoryWindow.style.display = DisplayStyle.None;
-            var guiAreas = new[] { inventoryWindow, actionButtons, statusRow, quickSlots };
+            var guiAreas = new[] { inventoryWindow, actionButtons, statusRow, quickSlots, baseMenu, baseDropdown };
             inventoryVisualizer = new InventoryVisualizer(inventory, inventoryWindow, ColumnTree, itemDragElement, bulkDragElement, scrollView, guiAreas);
             Announcer = new Announcer(doc.rootVisualElement);
 
@@ -163,24 +169,24 @@ namespace Assets.Scripts.Core.Inventory
 
             if (Input.GetKeyDown(KeyCode.I))
             {
-                inventoryVisualizer.CancelManipulators();
-                inventoryVisualizer.Visible = !inventoryVisualizer.Visible;
-                inventoryWindow.style.display = inventoryVisualizer.Visible ? DisplayStyle.Flex : DisplayStyle.None;
-                if (inventoryVisualizer.Visible)
-                    inventoryVisualizer.SetupIfDirty();
-                else
-                    inventoryHovered = false;   // skryty panel nemusi poslat MouseLeave
-                RefreshActionButtons();
+                if (!TryLeaveBaseByKey())
+                {
+                    inventoryOpen = !inventoryOpen;
+                    RefreshInventoryWindow();
+                }
             }
+            UpdateBaseMenuReach();
 
             // Rezimy meni vic zdroju (tlacitka, klavesa +, prepnuti postavy, smrt) - proto polling.
             var character = Game.Instance.InputController.Character;
             bool sleeping = character && character.IsSleeping;
+            bool inBase = Game.Instance.InputController.ControlledBase;
             bool fastMode = Game.Instance.FastMode;
             bool userPause = Game.Instance.IsUserPaused;
-            if (sleeping != shownSleeping || fastMode != shownFastMode || userPause != shownUserPause)
+            if (sleeping != shownSleeping || inBase != shownInBase || fastMode != shownFastMode || userPause != shownUserPause)
             {
                 shownSleeping = sleeping;
+                shownInBase = inBase;
                 shownFastMode = fastMode;
                 shownUserPause = userPause;
                 sleepButton.text = sleeping ? "Vzbudit" : "Spát";
@@ -190,6 +196,10 @@ namespace Assets.Scripts.Core.Inventory
                 // akce ve svete: v pauze by se stejne zahodily (Game.EndUserPause)
                 sleepButton.SetEnabled(!userPause);
                 shitButton.SetEnabled(!sleeping && !userPause);
+                // baze nema telo ani ruce
+                SetVisible(sleepButton, !inBase);
+                SetVisible(shitButton, !inBase);
+                SetVisible(quickSlots, !inBase);
                 RefreshActionButtons();
             }
 
@@ -199,6 +209,7 @@ namespace Assets.Scripts.Core.Inventory
                 return;
 
             UpdateStatusRow();
+            UpdateBaseMenu();
             if (fastMode)
                 Announcer.Announce(Announcements.FastMode, AnnounceStyle.Info); // opakovane volani drzi zpravu bez fade
             else if (wasFastMode)
@@ -213,11 +224,11 @@ namespace Assets.Scripts.Core.Inventory
             announcerDt = 0;
         }
 
-        // Akcni tlacitka jsou videt s inventarem, a ve spanku, zrychlenem case a pauze vzdy - at je
+        // Akcni tlacitka jsou videt s inventarem a menu baze, a ve spanku, zrychlenem case a pauze vzdy - at je
         // jasne, v jakem rezimu hra je a jak ho vypnout.
         private void RefreshActionButtons()
         {
-            bool visible = inventoryVisualizer.Visible || shownSleeping || shownFastMode || shownUserPause;
+            bool visible = inventoryVisualizer.Visible || openBase || shownSleeping || shownFastMode || shownUserPause;
             actionButtons.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible)
                 actionButtonsHovered = false;   // skryty panel nemusi poslat MouseLeave
@@ -310,8 +321,33 @@ namespace Assets.Scripts.Core.Inventory
 
         internal void SetupInventory(Inventory inventory)
         {
-            inventoryVisualizer.Setup(inventory);
+            controlledInventory = inventory;
+            RefreshInventoryWindow();
         }
+
+        // Okno ukazuje inventar ovladane postavy, s otevrenym menu baze inventar space vybraneho v menu.
+        private void RefreshInventoryWindow()
+        {
+            var shown = openBase ? (selectedSleeper ? selectedSleeper.Inventory : null) : controlledInventory;
+            bool visible = openBase ? shown : inventoryOpen;
+
+            inventoryVisualizer.Setup(shown);
+            if (visible != inventoryVisualizer.Visible)
+            {
+                inventoryVisualizer.CancelManipulators();
+                inventoryVisualizer.Visible = visible;
+                SetVisible(inventoryWindow, visible);
+                if (visible)
+                    inventoryVisualizer.SetupIfDirty();
+                else
+                    inventoryHovered = false;   // skryty panel nemusi poslat MouseLeave
+            }
+            RefreshActionButtons();
+        }
+
+        internal bool IsControlledInventoryShown => controlledInventory && inventoryVisualizer.Visible && !openBase;
+
+        private static void SetVisible(VisualElement e, bool visible) => e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
         public void UpdateQuickSlot(int index, Label key, int count) 
         {
@@ -335,7 +371,13 @@ namespace Assets.Scripts.Core.Inventory
             quickSlotKeys[index] = key;
         }
 
-        public void InvalidateStatusRow() => statusRowDirty = true;
+        /// <summary>Zmenil se seznam postav, bazi, nebo kdo je v bazi.</summary>
+        public void InvalidateStatusRow()
+        {
+            statusRowDirty = true;
+            baseDropdownDirty = true;
+            baseMenuDirty = true;
+        }
 
         private void UpdateStatusRow()
         {
@@ -351,6 +393,7 @@ namespace Assets.Scripts.Core.Inventory
             bool detail = inventoryVisualizer.Visible;
             for (int i = 0; i < chars.Count; i++)
                 statusViews[i].Update(chars[i].Status, chars[i] == ic.Character, detail);
+            UpdateBaseStatus(ic);
         }
 
         private void RebuildStatusRow(List<Character3> chars, InputController ic)
@@ -361,17 +404,19 @@ namespace Assets.Scripts.Core.Inventory
             for (int i = 0; i < chars.Count; i++)
             {
                 var view = new StatusEntryView(chars[i].Status);
-                int index = i;
+                var character = chars[i];
                 view.Entry.RegisterCallback<ClickEvent>(evt =>
                 {
-                    if (!Game.Instance.FastMode)
-                        ic.SetCharacter(index);
+                    CloseBaseDropdown();
+                    if (ic.CanSwitchControl)
+                        ic.Control(character);
                 });
                 // UI Toolkit kresli v poradi deti. StatusRow je row-reverse => prvni postava je posledni dite a jeji tooltip
                 // se kresli nad dalsimi postavami. Ze stejneho duvodu je StatusRow v Top (column-reverse) az za inventarem.
                 statusRow.Insert(0, view.Entry);
                 statusViews[i] = view;
             }
+            statusRow.Insert(0, baseStatus);    // uplne vpravo, v Tab cyklu je za posledni postavou
         }
 
         /// <summary>
@@ -464,8 +509,6 @@ namespace Assets.Scripts.Core.Inventory
                 SetVisible(needShit, isFull);
                 SetVisible(warnings, isHungry || isSleepy || isFull);
             }
-
-            private static void SetVisible(VisualElement e, bool visible) => e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>

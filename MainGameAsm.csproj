@@ -83,6 +83,7 @@
     <Compile Include="Assets\Scripts\Stuff\RopeSegment.cs" />
     <Compile Include="Assets\Scripts\Ai\AiSettings.cs" />
     <Compile Include="Assets\Scripts\Map\MapWorlds.cs" />
+    <Compile Include="Assets\Scripts\Core\Inventory\Hud.Bases.cs" />
     <Compile Include="Assets\Scripts\Bases\EnergySettings.cs" />
     <Compile Include="Assets\Scripts\Bases\Placeable.cs" />
     <Compile Include="Assets\Scripts\Stuff\Vegetation\GlobalWind.cs" />
@@ -181,6 +182,7 @@
     <Compile Include="Assets\Scripts\Stuff\ParticleEffect.cs" />
     <Compile Include="Assets\Scripts\Utils\FpsCounter.cs" />
     <Compile Include="Assets\Scripts\Ai\CrawlerStyle.cs" />
+    <Compile Include="Assets\Scripts\Core\ControlGroup.cs" />
     <Compile Include="Assets\Scripts\Map\Visibility\ShadowWorker.cs" />
     <Compile Include="Assets\Scripts\Bases\LabelWithSettings.cs" />
     <Compile Include="Assets\Scripts\Core\StaticPhysics\SpInterface.cs" />

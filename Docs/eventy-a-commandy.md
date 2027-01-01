@@ -232,7 +232,17 @@ interface IInteractive
 }
 ```
 
-`CanInteract` řeší dosah i další podmínky. Při `true` nastaví kurzor s `ActionKind.Interact`, při `false` na `action` nesahá. Volá se i ve `FixedUpdate` těsně před `Interact`, proto smí zapisovat jen do předané `action`. Objekt musí mít `Ksid.Interactive`. Viz `DoorSegment.cs`.
+`CanInteract` řeší dosah i další podmínky. Při `true` nastaví kurzor s `ActionKind.Interact`, při `false` na `action` nesahá. Volá se i ve `FixedUpdate` těsně před `Interact`, proto smí zapisovat jen do předané `action`. Objekt musí mít `Ksid.Interactive`. Viz `DoorSegment.cs` a `Base.cs`.
+
+### Ovládání báze
+
+`InputController.Controlled` je právě ovládaný objekt (`IControllable`: postava, báze). Přepíná ho jen `Control(target)`. `Character` a `ControlledBase` jsou z něj odvozené; když se neovládá postava, je `Character` null a vstup do světa nikdo nepřečte. Objekty jednoho druhu drží `ControlGroup<T>` i s naposledy vybraným (`Current`). Pořadí pro `Tab` určuje `GetNextControlled` (postavy, pak primární báze), `I` vrací z báze k naposledy ovládané postavě.
+
+Nový ovládaný druh: implementovat `IControllable`, přidat skupinu a výběr v `Control`. `Tab` ho přeskakuje, dokud není v `GetNextControlled`.
+
+- Klik na pylon (`IInteractive`, 5 m) otevře jen menu báze, ovládání zůstává postavě. Menu se zavře `I` nebo odchodem (6 m).
+- „Zůstat v základně“ a dvojklik na postavu v menu jdou přes `PlayerInput` a provádí je `InputController` na začátku fixed kroku. V pauze a ve FastMode nejdou.
+- Postava v bázi spí a není v `InputController.Characters`. Vrátí ji tam každé odpojení `BaseConnectable`; budí ji jen dvojklik.
 
 ### `ITargetAction` — akce na objektu pod myší
 

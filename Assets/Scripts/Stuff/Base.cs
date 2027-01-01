@@ -13,9 +13,12 @@ using UnityEngine;
 namespace Assets.Scripts.Stuff
 {
     [RequireComponent(typeof(PlaceableSibling))]
-    public class Base : MonoBehaviour, IHasCleanup, IActiveObject1Sec, IHasAfterMapPlaced
+    public class Base : MonoBehaviour, IHasCleanup, IActiveObject1Sec, IHasAfterMapPlaced, IInteractive, IControllable
     {
         private const int refreshSpaceInterval = 6;
+        private const float InteractReach = 5f;     // od stredu ArmSphere ke stredu pylonu, v XY
+        private const float MenuReach = InteractReach + 1f;
+
         public string Name;
         public Transform OnlineModel;
         public Transform BrokenModel;
@@ -32,6 +35,19 @@ namespace Assets.Scripts.Stuff
         private readonly List<CharacterRec> characters = new();
         private readonly List<BedRec> beds = new();
         private readonly List<ChestRec> chests = new();
+
+        public Placeable Placeable => placeable;
+        public Map.Map ActiveMap => placeable.GetMap();
+        public Sprite Icon => placeable.Settings.Icon;
+        public int CharacterCount => characters.Count;
+        public int BedCount => beds.Count;
+        public Character3 GetCharacter(int index) => characters[index].Character;
+
+        Transform IControllable.CameraAnchor => transform;
+        Vector2 IControllable.CameraPosition => placeable.Center;
+        Vector3 IControllable.Focus => placeable.Center3D;
+        void IControllable.ActivateInput(InputController inputController) => Game.Instance.Hud.OpenBaseMenu(this);
+        void IControllable.DeactivateInput() { }    // menu zavira InputController.Control, mohla ho otevrit i postava
 
         private interface IRecord
         {
@@ -66,12 +82,50 @@ namespace Assets.Scripts.Stuff
         {
             var ksid = connectable.Placeable.Ksid;
             if (ksid.IsChildOfOrEq(Ksid.Bed))
+            {
                 RemoveRecord(beds, connectable);
+            }
             else if (ksid.IsChildOfOrEq(Ksid.Chest))
+            {
                 RemoveRecord(chests, connectable);
+            }
             else
+            {
+                // Zpatky do ovladani. Spi dal, budi ji jen InputController.ReleaseFromBase nebo hrac.
+                var character = connectable.Placeable.GetComponent<Character3>();
                 RemoveRecord(characters, connectable);
+                Game.Instance.Hud.CharacterLeftBase(character);
+                Game.Instance.InputController.AddCharacter(character);
+            }
         }
+
+        /// <summary>Uspi postavu a vezme ji do baze. Telo zustane lezet, kde je. Z ovladani ji vyradi, vraci ji Disconnect.</summary>
+        internal void AddCharacter(Character3 character)
+        {
+            character.EnterSleep(MetabolicState.Sleep);
+            var item = character.Placeable;
+            var connectable = Game.Instance.PrefabsStore.BaseConnectable.CreateCL(item.ParentForConnections);
+            connectable.Init(item, this);
+            characters.Add(new CharacterRec { Character = character, ChPlaceable = item, Connectable = connectable });
+            Game.Instance.InputController.RemoveCharacter(character);
+        }
+
+        /// <summary>Je postava tak blizko, aby ji menu otevrene klikem na pylon zustalo?</summary>
+        internal bool IsInMenuReach(Character3 character) => IsInReach(character, MenuReach);
+
+        private bool IsInReach(Character3 character, float reach)
+            => (placeable.Center - character.ArmSphere.transform.position.XY()).sqrMagnitude <= reach * reach;
+
+        bool IInteractive.CanInteract(Character3 character, PlayerAction action)
+        {
+            if (!IsInReach(character, InteractReach))
+                return false;
+            action.SetOutline(ActionKind.Interact, OutlineColors.Interact, ActionTexts.OpenBase);
+            action.AddOutlined(placeable);
+            return true;
+        }
+
+        void IInteractive.Interact(Character3 character) => Game.Instance.InputController.InteractWithBase(this);
 
         private static void RemoveRecord<T>(List<T> records, BaseConnectable connectable) where T : struct, IRecord
         {
@@ -91,6 +145,7 @@ namespace Assets.Scripts.Stuff
             DisconnectAll(characters);
             DisconnectAll(beds);
             DisconnectAll(chests);
+            Game.Instance.InputController.RemoveBase(this);     // az po odpojeni postav, muze na ne prepnout ovladani
             spaceCells.Clear();
             SetEnclosed(true);      // do poolu ve stavu jako v prefabu
         }
@@ -216,6 +271,7 @@ namespace Assets.Scripts.Stuff
         {
             placeable = placeableSibling;
             Game.Instance.ActivateObject(this);
+            Game.Instance.InputController.AddBase(this);
         }
     }
 }

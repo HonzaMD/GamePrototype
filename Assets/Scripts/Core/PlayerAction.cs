@@ -98,6 +98,7 @@ namespace Assets.Scripts.Core
     {
         public const string Open = "Otevřít";
         public const string Close = "Zavřít";
+        public const string OpenBase = "Základna";
         public const string Eat = "Sníst";
         public const string ConvertToDoor = "Předělat na dveře";
         public const string ConvertToBed = "Předělat na postel";

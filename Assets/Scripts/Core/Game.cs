@@ -141,7 +141,7 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
 
         if (!IsSystemPaused && !FastMode && Input.GetKeyDown(KeyCode.Tab))
         {
-            InputController.SetNextCharacter();
+            InputController.ControlNext();
         }
 
         if (!IsSystemPaused)
@@ -178,13 +178,13 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
                 }
                 UpdateTimes[7] = (sw.Elapsed - swStart).TotalMilliseconds; swStart = sw.Elapsed;
             }
-            if (updateTicker % visibilityPeriod == 3 && InputController.Character)
+            if (updateTicker % visibilityPeriod == 3 && InputController.TryGetFocus(out var focus))
             {
                 // ve FastMode se vynecha jen Compute, at ProcessCellStateTests bezi ve stejnem tempu
                 if (!FastMode)
                 {
                     using (markerVisibility.Auto())
-                        visibility.Compute(InputController.Character.ArmSphere.transform.position, MapWorlds.SelectedMap);
+                        visibility.Compute(focus, MapWorlds.SelectedMap);
                     visibility.ReportDiagnostics(VisibiltyTimes, VisibiltyCounters);
                     UpdateTimes[6] = (sw.Elapsed - swStart).TotalMilliseconds;
                 }
@@ -258,7 +258,7 @@ public class Game : MonoBehaviour, ISerializationCallbackReceiver
         else if (State == GameState.CreatingLevels && !MapWorlds.IsWorking)
         {
             MapWorlds.EndInitModeForAll();
-            InputController.SetCharacterInSelectedMap();
+            InputController.ControlCharacterInSelectedMap();
             MapWorlds.SwitchWorld(MapWorlds.SelectedMap.Id);
             State = GameState.SwitchWorld;
         }
