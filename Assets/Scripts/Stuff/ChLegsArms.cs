@@ -288,6 +288,16 @@ public abstract partial class ChLegsArms : MonoBehaviour, IActiveObject, IHasCle
         ActivateBody();             // v Game.FixedUpdate jeste tento krok dostane GameFixedUpdate
     }
 
+    /// <summary>Presune spici telo (koncetiny pustene) stredem BB do center. Misto over pres IsFreeAt.</summary>
+    internal void Teleport(Vector3 center)
+    {
+        Debug.Assert(IsSleeping, "Teleport nepousti koncetiny");
+        transform.position += center - placeable.Center3D;
+        body.linearVelocity = Vector3.zero;
+        placeable.KinematicMove(map);
+        Physics.SyncTransforms();       // dalsi IsFreeAt uz musi telo videt na novem miste
+    }
+
     // Potomek zrusi sve ovladaci rezimy. Koncetiny uz jsou pustene.
     protected virtual void OnEnterSleep() { }
 

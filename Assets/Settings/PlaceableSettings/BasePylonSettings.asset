@@ -23,7 +23,7 @@ MonoBehaviour:
   IsStatic: 0
   IsDoubleCell: 0
   StartsCellAligned: 0
-  SecondaryMapIndex: 0
+  SecondaryMapIndex: 2
   IsTrigger: 0
   RecomputeBB: 1
   IsOBB: 0

@@ -23,6 +23,8 @@ namespace Assets.Scripts.Core.Inventory
         public const string BaseNotEnclosed = "Základna musí být v uzavřeném prostoru.";
         public const string BaseNeedsBed = "V základně musí být postel.";
         public const string BaseNeedsChest = "V základně musí být truhla.";
+        public const string NotEnoughBeds = "V základně není dost postelí.";
+        public const string BedBlocked = "Místo nad postelí je blokováno.";
         public const string BaseBroken = "Základna rozbořena!";
         public const string BaseRepaired = "Základna opravena.";
         public const string FastMode = "Zrychlen čas.";

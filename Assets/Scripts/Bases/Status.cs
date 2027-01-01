@@ -71,6 +71,9 @@ namespace Assets.Scripts.Bases
             Game.Instance.ActivateObject(this);
         }
 
+        /// <summary>Zmeni kvalitu spanku. U bdici postavy nema vliv, StartSleep stav prepise.</summary>
+        public void SetSleepState(MetabolicState state) => sleepState = state;
+
         // metabolize = false pri Cleanup - umirajici objekt uz nedopocitavat (Metabolize muze volat Hit).
         public void StopSleep(bool metabolize)
         {

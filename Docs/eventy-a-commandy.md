@@ -242,6 +242,8 @@ Nový ovládaný druh: implementovat `IControllable`, přidat skupinu, výběr v
 
 - Klik na pylon (`IInteractive`, 5 m) otevře jen menu báze, ovládání zůstává postavě. Menu se zavře `I` nebo odchodem (6 m).
 - „Zůstat v základně“ a dvojklik na postavu v menu jdou přes `PlayerInput` a provádí je `InputController` na začátku fixed kroku. V pauze a ve FastMode nejdou.
+- Do báze se postava dostane jen s volnou postelí, nad kterou je místo (střed nebo kraje, `IsFreeAt`); teleportuje se na ni. Jinak se ohlásí důvod.
+- V posteli a v uzavřené bázi má `GoodSleep | Healing`, jinak `Sleep`. Vazbu na postel drží jen `Base.CharacterRec.Bed`. `Base.RefreshBeds` ji kontroluje po každém `RefreshItems` (à 6 s): kdo je od postele dál než 1 m nebo žádnou nemá, zkusí se vrátit nebo dostane jinou.
 - Postava v bázi spí a není v `InputController.Characters`. Vrátí ji tam každé odpojení `BaseConnectable`; budí ji jen dvojklik.
 
 ### `ITargetAction` — akce na objektu pod myší

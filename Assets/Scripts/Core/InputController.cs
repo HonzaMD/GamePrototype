@@ -238,8 +238,13 @@ namespace Assets.Scripts.Core
             if (!Bases.Contains(pylon))
                 return;     // mezitim zanikla
             var character = Character;
+            if (!pylon.TryFindBedFor(character, out var place, out var problem))
+            {
+                character.Announce(problem, AnnounceStyle.Warning);
+                return;
+            }
             Control(pylon);
-            pylon.AddCharacter(character);
+            pylon.AddCharacter(character, place);
         }
 
         private void ReleaseFromBase(Character3 character)
