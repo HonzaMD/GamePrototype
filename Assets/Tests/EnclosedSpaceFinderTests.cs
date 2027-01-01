@@ -50,6 +50,7 @@ public class EnclosedSpaceFinderTests
         toDestroy.Add(connectable);
         game.PrefabsStore.BaseConnectable = connectable.AddComponent<BaseConnectable>();
 
+        game.InputController = go.AddComponent<InputController>();
         game.Hud = go.AddComponent<Hud>();
         typeof(Hud).GetProperty(nameof(Hud.Announcer)).SetValue(game.Hud, CreateAnnouncer());
 
@@ -402,6 +403,20 @@ public class EnclosedSpaceFinderTests
         Assert.IsNull(BaseOf(bed));
     }
 
+
+    // Ikona v HUD muze zaniklou bazi jeste chvili nabizet
+    [Test]
+    public void RemovedBaseCannotBeControlled()
+    {
+        BuildRoom();
+        var pylon = AddPylon(4, 4);
+        pylon.Cleanup(false);
+
+        var ic = Game.Instance.InputController;
+        ic.Control(pylon);
+        Assert.IsNull(ic.Controlled);
+        Assert.IsNull(ic.PrimaryBase);
+    }
 
     private Placeable AddItem(int x, int y, Ksid ksid) => AddPlaceable(x, y, 1, Plane0, false, ksid: ksid);
 

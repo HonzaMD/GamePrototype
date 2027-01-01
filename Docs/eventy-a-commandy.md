@@ -238,7 +238,7 @@ interface IInteractive
 
 `InputController.Controlled` je právě ovládaný objekt (`IControllable`: postava, báze). Přepíná ho jen `Control(target)`. `Character` a `ControlledBase` jsou z něj odvozené; když se neovládá postava, je `Character` null a vstup do světa nikdo nepřečte. Objekty jednoho druhu drží `ControlGroup<T>` i s naposledy vybraným (`Current`). Pořadí pro `Tab` určuje `GetNextControlled` (postavy, pak primární báze), `I` vrací z báze k naposledy ovládané postavě.
 
-Nový ovládaný druh: implementovat `IControllable`, přidat skupinu a výběr v `Control`. `Tab` ho přeskakuje, dokud není v `GetNextControlled`.
+Nový ovládaný druh: implementovat `IControllable`, přidat skupinu, výběr v `Control` a členství v `CanControl` (bez něj ho `Control` odmítne). `Tab` ho přeskakuje, dokud není v `GetNextControlled`.
 
 - Klik na pylon (`IInteractive`, 5 m) otevře jen menu báze, ovládání zůstává postavě. Menu se zavře `I` nebo odchodem (6 m).
 - „Zůstat v základně“ a dvojklik na postavu v menu jdou přes `PlayerInput` a provádí je `InputController` na začátku fixed kroku. V pauze a ve FastMode nejdou.

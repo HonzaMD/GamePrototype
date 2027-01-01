@@ -128,7 +128,7 @@ namespace Assets.Scripts.Core
         /// <summary>Jedine misto, ktere prepina ovladani. Null = neovlada se nic.</summary>
         public void Control(IControllable target)
         {
-            if (Controlled == target)
+            if (Controlled == target || target != null && !CanControl(target))
                 return;
 
             DropInputEdges();
@@ -151,6 +151,14 @@ namespace Assets.Scripts.Core
             target.ActivateInput(this);
             Game.Instance.TrySwitchWorlds(target.ActiveMap.Id);
         }
+
+        // Ikona v HUD muze do prekresleni drzet objekt, ktery mezitim zanikl nebo odesel do baze.
+        private bool CanControl(IControllable target) => target switch
+        {
+            Character3 character => Characters.Contains(character),
+            Base pylon => Bases.Contains(pylon),
+            _ => false,
+        };
 
         /// <summary>Tab.</summary>
         public void ControlNext() => Control(GetNextControlled());
