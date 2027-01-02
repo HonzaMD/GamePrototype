@@ -119,6 +119,7 @@ namespace Assets.Scripts.Core
 
                 (Ksid.Character, Ksid.HasInventory),
                 (Ksid.Chest, Ksid.HasInventory),
+                (Ksid.BasePylon, Ksid.HasInventory),
                 (Ksid.Chest, Ksid.InventoryAsObj),
                 (Ksid.Knife, Ksid.HoldsAtHandle),
                 (Ksid.DirtBuilder, Ksid.HoldsAtHandle),

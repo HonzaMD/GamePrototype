@@ -45,44 +45,55 @@ namespace Assets.Scripts.Stuff
 
         private void SortThem(List<Placeable> list, Vector2 center)
         {
-            Placeable @base = null, p1 = null, p2 = null;
+            string baseName = FindBase(list, center);
 
+            float dist1 = float.MaxValue, dist2 = float.MaxValue;
             foreach (var candidate in list)
             {
-                if (candidate != placeableSibling)
+                // Primarni truhla baze muze byt v dosahu i sama: bereme ji jen jednou, jako bazi
+                if (!TryGetInventory(candidate, center, out var owner, out float dist) || owner.BaseName != null || owner.Inventory == linkArrNew[0])
+                    continue;
+                if (dist < dist1)
                 {
-                    var dist = (candidate.Center - center).sqrMagnitude;
-                    var candidate2 = candidate;
-                    if (dist <= maximumSqrDistance)
-                    {
-                        TryImprove(ref candidate2, ref @base, ref linkArrNew[0], true, center, ref dist);
-                        TryImprove(ref candidate2, ref p1, ref linkArrNew[1], false, center, ref dist);
-                        TryImprove(ref candidate2, ref p2, ref linkArrNew[2], false, center, ref dist);
-                    }
+                    (linkArrNew[2], dist2) = (linkArrNew[1], dist1);
+                    (linkArrNew[1], dist1) = (owner.Inventory, dist);
+                }
+                else if (dist < dist2)
+                {
+                    (linkArrNew[2], dist2) = (owner.Inventory, dist);
                 }
             }
 
-            hasInventory.Inventory.TryUpdateLinks(linkArrNew, linkArrOld);
+            hasInventory.Inventory.TryUpdateLinks(linkArrNew, linkArrOld, baseName);
             linkArrNew.AsSpan().Clear();
             linkArrOld.AsSpan().Clear();
         }
 
-        private void TryImprove(ref Placeable candidate, ref Placeable outP, ref Inventory outI, bool isBase, Vector2 center, ref float dist)
+        // Nejblizsi bazi zapise do linkArrNew[0] a vrati jeji jmeno.
+        private string FindBase(List<Placeable> list, Vector2 center)
         {
-            if (candidate != null)
+            string baseName = null;
+            float bestDist = float.MaxValue;
+            foreach (var candidate in list)
             {
-                if (outP == null || (outP.Center - center).sqrMagnitude > dist)
+                if (TryGetInventory(candidate, center, out var owner, out float dist) && owner.BaseName != null && dist < bestDist)
                 {
-                    var inv2 = candidate.GetComponent<IHasInventory>().Inventory;
-                    if (inv2 && isBase == (inv2.Type == InventoryType.Base))
-                    {
-                        (outP, candidate) = (candidate, outP);
-                        outI = inv2;
-                        if (candidate != null)
-                            dist = (candidate.Center - center).sqrMagnitude;
-                    }
+                    bestDist = dist;
+                    baseName = owner.BaseName;
+                    linkArrNew[0] = owner.Inventory;
                 }
             }
+            return baseName;
+        }
+
+        private bool TryGetInventory(Placeable candidate, Vector2 center, out IHasInventory owner, out float dist)
+        {
+            owner = null;
+            dist = (candidate.Center - center).sqrMagnitude;
+            if (candidate == placeableSibling || dist > maximumSqrDistance)
+                return false;
+            owner = candidate.GetComponent<IHasInventory>();
+            return owner.Inventory;     // baze bez truhly zadny nema
         }
 
         void IHasAfterMapPlaced.AfterMapPlaced(Map.Map map, Placeable placeableSibling, bool goesFromInventory)

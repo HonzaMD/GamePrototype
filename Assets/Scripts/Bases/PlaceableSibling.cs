@@ -47,6 +47,9 @@ namespace Assets.Scripts.Bases
     public interface IHasInventory
     {
         Inventory Inventory { get;}
+
+        /// <summary>Jmeno baze, kdyz se inventar pres tohoto majitele chova jako sklad baze. Jinak null.</summary>
+        string BaseName => null;
     }
 
     public class PlaceableSibling : Placeable

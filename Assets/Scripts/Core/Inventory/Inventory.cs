@@ -33,7 +33,8 @@ namespace Assets.Scripts.Core.Inventory
 
         private readonly Slot[] quickAccess = new Slot[10];
         private readonly SpanList<Slot> slots = new();
-        private readonly List<Inventory> links = new();         // meni se jen pres SetLinks, ClearLinks a Unlink
+        private readonly List<Inventory> links = new();         // [0] jsem ja sam. Meni se jen pres SetLinks, UpdateLinks, ClearLinks a Unlink
+        private string linkedBaseName;                          // jmeno baze, jejiz sklad je links[1]. Null = links[1] neni baze
         private readonly List<Inventory> linkedFrom = new();    // opacny smer: kdo ma me v links
         private readonly SpanList<Slot> dropQueue = new(8);     // k zahozeni do sveta, [0] jde prvni; hmotnost je v mass, dokud nevypadne
         private readonly Dictionary<Label, int> keyToSlot = new();
@@ -59,6 +60,9 @@ namespace Assets.Scripts.Core.Inventory
         public override bool IsAlive => isAlive;
 
         public List<Inventory> Links => links;
+
+        /// <summary>Jmeno baze, ke ktere odkaz vede, null = obycejny inventar.</summary>
+        internal string GetLinkBaseName(int index) => index == 1 ? linkedBaseName : null;
 
         private void Awake()
         {
@@ -212,19 +216,8 @@ namespace Assets.Scripts.Core.Inventory
 
             if (count > 0)
             {
-                if (!isLiveObj)
-                {
-                    foreach (var inv in links)
-                    {
-                        if (inv.Type == InventoryType.Base)
-                        {
-                            inv.StoreProto2(key, count);
-                            return;
-                        }
-                    }
-                }
-
-                StoreProto2(key, count);
+                var target = !isLiveObj && linkedBaseName != null ? links[1] : this;
+                target.StoreProto2(key, count);
             }
         }
 
@@ -767,12 +760,13 @@ namespace Assets.Scripts.Core.Inventory
             dropQueue.RemoveAt(dropQueue.Count - 1);
         }
 
-        internal void TryUpdateLinks(Inventory[] linkArrNew, Inventory[] linkArrOld)
+        /// <summary>linkArrNew[0] patri bazi jmenem baseName, oboji muze byt null.</summary>
+        internal void TryUpdateLinks(Inventory[] linkArrNew, Inventory[] linkArrOld, string baseName)
         {
             ExpandLinks(linkArrOld);
-            if (LinksChanged(linkArrNew, linkArrOld))
+            if (LinksChanged(linkArrNew, linkArrOld) || baseName != linkedBaseName)
             {
-                SetLinks(linkArrNew);
+                SetLinks(linkArrNew, baseName);
                 RefreshLinksInHud();
                 if (links.Count > 1)
                     BalanceAll();
@@ -783,6 +777,30 @@ namespace Assets.Scripts.Core.Inventory
             }
         }
 
+        /// <summary>Nastavi links na presne tyto inventare (bez sebe). Nebalancuje.</summary>
+        internal void UpdateLinks(List<Inventory> others)
+        {
+            if (AreLinked(others))
+                return;
+            ClearLinks();
+            links.Add(this);
+            foreach (var link in others)
+                AddLink(link);
+            RefreshLinksInHud();
+        }
+
+        private bool AreLinked(List<Inventory> others)
+        {
+            if (links.Count != others.Count + 1)
+                return false;
+            for (int i = 0; i < others.Count; i++)
+            {
+                if (links[i + 1] != others[i])
+                    return false;
+            }
+            return true;
+        }
+
         /// <summary>
         /// Hned odebere tento inventar z links vsech ostatnich (InventorySearcher by to opravil az do sekundy).
         /// Vlastni links nemeni.
@@ -791,6 +809,8 @@ namespace Assets.Scripts.Core.Inventory
         {
             foreach (var inv in linkedFrom)
             {
+                if (inv.links[1] == this)
+                    inv.linkedBaseName = null;
                 inv.links.Remove(this);
                 inv.RefreshLinksInHud();
             }
@@ -803,30 +823,43 @@ namespace Assets.Scripts.Core.Inventory
                 visualizer.LinksChanged();
         }
 
-        private void BalanceAll()
+        /// <summary>Vsem v links doplni, co jim chybi do DesiredCount, z prebytku ostatnich.</summary>
+        internal void BalanceAll()
         {
             lastBalanceTime = Time.time;
-            var keysList = ListPool<Label>.Rent();
-            foreach (var key in keyToSlot.Keys) 
-                keysList.Add(key);
-            foreach (var key in keysList)
-                Balance(key);
-            keysList.Return();
+            foreach (var inv in links)
+            {
+                inv.TryRefillAll(inv.quickAccess.AsSpan(), links);
+                inv.TryRefillAll(inv.slots.AsSpan(), links);
+            }
         }
 
+        // Me sloty jen pribiraji kusy, zadny se pri tom neuvolni ani nepresune.
+        private void TryRefillAll(Span<Slot> slots, List<Inventory> links)
+        {
+            foreach (ref var slot in slots)
+            {
+                if (slot.Key != null && slot.DesiredCount > slot.Count)
+                    TryRefill(ref slot, slot.DesiredCount, links);
+            }
+        }
 
-        private void SetLinks(Inventory[] linkArrNew)
+        private void SetLinks(Inventory[] linkArrNew, string baseName)
         {
             ClearLinks();
             links.Add(this);
             foreach (var link in linkArrNew)
             {
                 if (link != null)
-                {
-                    links.Add(link);
-                    link.linkedFrom.Add(this);
-                }
+                    AddLink(link);
             }
+            linkedBaseName = baseName;
+        }
+
+        private void AddLink(Inventory link)
+        {
+            links.Add(link);
+            link.linkedFrom.Add(this);
         }
 
         private void ClearLinks()
@@ -834,6 +867,7 @@ namespace Assets.Scripts.Core.Inventory
             foreach (var link in links)
                 link.linkedFrom.Remove(this);   // links[0] jsem ja sam, ten v linkedFrom neni
             links.Clear();
+            linkedBaseName = null;
         }
 
         private void ExpandLinks(Inventory[] linkArrOld)
@@ -841,7 +875,7 @@ namespace Assets.Scripts.Core.Inventory
             int p = 0;
             for (int i = 1; i < links.Count; i++, p++)
             {
-                if (i == 1 && links[i].Type != InventoryType.Base)
+                if (i == 1 && linkedBaseName == null)
                     p++;
 
                 linkArrOld[p] = links[i];
@@ -876,7 +910,6 @@ namespace Assets.Scripts.Core.Inventory
     {
         Unknown,
         Character,
-        Base,
         Chest,
         Monster,
     }

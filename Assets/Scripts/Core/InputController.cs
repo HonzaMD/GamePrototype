@@ -245,6 +245,7 @@ namespace Assets.Scripts.Core
             }
             Control(pylon);
             pylon.AddCharacter(character, place);
+            Game.Instance.Hud.ShowNewSleeper(character);
         }
 
         private void ReleaseFromBase(Character3 character)

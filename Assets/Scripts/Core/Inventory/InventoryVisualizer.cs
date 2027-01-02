@@ -13,7 +13,10 @@ namespace Assets.Scripts.Core.Inventory
         private const string InventoryButtonSelected = "InventoryButtonSelected";
 
         private readonly SpanList<Slot> slots = new();
-        private Inventory primaryInventory;
+        private Inventory primaryInventory;     // pres jeho links se doplnuje po zmene pozadavku, v okne postavy je na radku 0
+        private bool showsLinks;                // radky jsou links primarniho inventare, jinak chosenRows (menu baze)
+        private readonly Inventory[] chosenRows = new Inventory[2];
+        private string chosenBaseName;          // jmeno baze u radku s primarnim inventarem
         private readonly Inventory[] inventories = new Inventory[4];
         private readonly Dictionary<Label, int> keyToSlot = new();
         private readonly Dictionary<VisualElement, int> columnToSlot = new();
@@ -317,15 +320,50 @@ namespace Assets.Scripts.Core.Inventory
             inventoryPanel.Insert(index, col);
         }
 
+        /// <summary>Ukaze inventar a vsechny, ke kterym ma linky.</summary>
         internal void Setup(Inventory inventory)
         {
             primaryInventory = inventory;
-            rowCount = inventory?.Links.Count ?? 0;
+            showsLinks = true;
+            chosenRows.AsSpan().Clear();
+            RefreshRows();
+        }
+
+        /// <summary>Ukaze presne tyto inventare (ruzne, null = radek neni). Primarni inventar baze muze a nemusi byt mezi nimi.</summary>
+        internal void SetupBase(Inventory primary, Inventory row0, Inventory row1, string baseName)
+        {
+            primaryInventory = primary;
+            showsLinks = false;
+            chosenRows[0] = row0;
+            chosenRows[1] = row1;
+            chosenBaseName = baseName;
+            RefreshRows();
+        }
+
+        private int CountRows()
+        {
+            if (showsLinks)
+                return primaryInventory ? primaryInventory.Links.Count : 0;
+            return !chosenRows[0] ? 0 : !chosenRows[1] ? 1 : 2;
+        }
+
+        private Inventory GetRow(int row) => showsLinks ? primaryInventory.Links[row] : chosenRows[row];
+
+        private string GetRowBaseName(int row)
+        {
+            if (showsLinks)
+                return primaryInventory.GetLinkBaseName(row);
+            return chosenRows[row] == primaryInventory ? chosenBaseName : null;
+        }
+
+        private void RefreshRows()
+        {
+            rowCount = CountRows();
             dirty = !Visible;
 
             for (int f = 0; f < inventories.Length; f++)
             {
-                if (f >= rowCount || inventories[f] != inventory?.Links[f])
+                if (f >= rowCount || inventories[f] != GetRow(f))
                 {
                     ClearRow(f);
                     inventories[f] = null;
@@ -337,9 +375,9 @@ namespace Assets.Scripts.Core.Inventory
             {
                 for (int f = 0; f < rowCount; f++)
                 {
-                    if (inventories[f] != inventory.Links[f])
+                    if (inventories[f] != GetRow(f))
                     {
-                        inventories[f] = inventory.Links[f];
+                        inventories[f] = GetRow(f);
                         inventories[f].ShowInHud(this, f);
                     }
                 }
@@ -351,7 +389,8 @@ namespace Assets.Scripts.Core.Inventory
                     if (f < rowCount)
                     {
                         var nameButton = cell.Q<Button>("nameButton");
-                        nameButton.text = inventories[f].Name;
+                        var baseName = GetRowBaseName(f);
+                        nameButton.text = baseName != null ? inventories[f].Name + "\n" + baseName : inventories[f].Name;
                         nameButton.iconImage = Background.FromSprite(inventories[f].Icon);
                     }
                 }
@@ -521,13 +560,14 @@ namespace Assets.Scripts.Core.Inventory
 
         internal void LinksChanged()
         {
-            Setup(primaryInventory);
+            if (showsLinks)
+                RefreshRows();
         }
 
         internal void SetupIfDirty()
         {
             if (dirty)
-                Setup(primaryInventory);
+                RefreshRows();
         }
 
         private class ReqNumManipulator

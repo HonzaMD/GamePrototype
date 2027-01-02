@@ -56,7 +56,7 @@ namespace Assets.Scripts.Core.Inventory
 
         public Announcer Announcer { get; private set; }
         public Label SelectedInventoryKey => inventoryVisualizer.SelectedKey;
-        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered || baseMenuHovered || (inventoryVisualizer != null && inventoryVisualizer.ItemDragActive);
+        public bool GuiInFocus => inventoryHovered || actionButtonsHovered || statusRowHovered || baseMenuHovered || baseCharactersHovered || (inventoryVisualizer != null && inventoryVisualizer.ItemDragActive);
 
         private void OnEnable()
         {
@@ -101,7 +101,7 @@ namespace Assets.Scripts.Core.Inventory
 
             InitQuickSlots(quickSlots);
             inventoryWindow.style.display = DisplayStyle.None;
-            var guiAreas = new[] { inventoryWindow, actionButtons, statusRow, quickSlots, baseMenu, baseDropdown };
+            var guiAreas = new[] { inventoryWindow, actionButtons, statusRow, quickSlots, baseMenu, baseCharactersPanel, baseDropdown };
             inventoryVisualizer = new InventoryVisualizer(inventory, inventoryWindow, ColumnTree, itemDragElement, bulkDragElement, scrollView, guiAreas);
             Announcer = new Announcer(doc.rootVisualElement);
 
@@ -325,13 +325,16 @@ namespace Assets.Scripts.Core.Inventory
             RefreshInventoryWindow();
         }
 
-        // Okno ukazuje inventar ovladane postavy, s otevrenym menu baze inventar space vybraneho v menu.
+        // Okno ukazuje inventar ovladane postavy, s otevrenym menu baze radky vybrane v menu.
         private void RefreshInventoryWindow()
         {
-            var shown = openBase ? (selectedSleeper ? selectedSleeper.Inventory : null) : controlledInventory;
-            bool visible = openBase ? shown : inventoryOpen;
+            bool visible = openBase ? baseRows[0] : inventoryOpen;
 
-            inventoryVisualizer.Setup(shown);
+            if (openBase)
+                inventoryVisualizer.SetupBase(openBase.Inventory, baseRows[0], baseRows[1], openBase.Name);
+            else
+                inventoryVisualizer.Setup(controlledInventory);
+            RefreshRowButtons();
             if (visible != inventoryVisualizer.Visible)
             {
                 inventoryVisualizer.CancelManipulators();

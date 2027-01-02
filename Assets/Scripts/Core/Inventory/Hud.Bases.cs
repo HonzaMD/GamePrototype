@@ -1,6 +1,7 @@
 ﻿using Assets.Scripts.Stuff;
 using Assets.Scripts.Utils;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UiLabel = UnityEngine.UIElements.Label;
@@ -20,16 +21,28 @@ namespace Assets.Scripts.Core.Inventory
         private VisualElement baseMenu;
         private VisualElement baseCharacters;
         private Button stayInBaseButton;
+        private Button leaveBaseButton;             // na miste stayInBaseButton, kdyz se neovlada postava
         private bool baseMenuHovered;
         private bool baseMenuDirty;
         private StatusEntryView[] sleeperViews = Array.Empty<StatusEntryView>();
         private Base openBase;                      // baze, jejiz menu je otevrene
-        private Character3 selectedSleeper;         // jeho inventar je videt pod menu
+
+        private VisualElement baseCharactersPanel;  // pod oknem inventare, zbytek menu je nad nim
+        private bool baseCharactersHovered;
+        private VisualElement baseChests;
+        private Button setPrimaryButton;
+        private ChestEntryView[] chestViews = Array.Empty<ChestEntryView>();
+        private VisualElement rowButtonsHeader;     // prohozeni radku
+        private VisualElement rowButtons;           // sipky u radku
+        private readonly Inventory[] baseRows = new Inventory[2];       // ruzne a pokud to jde, tak oba. Druhy bez prvniho byt nesmi
+        private List<Inventory> baseInventories = new();                // vse v openBase, poradi pro sipky: truhly, postavy
+        private List<Inventory> baseInventoriesOld = new();
+        private Inventory shownPrimary;
 
         private void InitBases(VisualElement root)
         {
             openBase = null;
-            selectedSleeper = null;
+            ClearBaseRows();
             baseDropdownOpen = false;
             InvalidateStatusRow();
 
@@ -43,12 +56,36 @@ namespace Assets.Scripts.Core.Inventory
             baseStatus.Add(baseDropdown);
 
             baseMenu = root.Q<VisualElement>("BaseMenu");
-            baseCharacters = baseMenu.Q<VisualElement>("BaseCharacters");
-            stayInBaseButton = baseMenu.Q<Button>("StayInBaseButton");
+            baseChests = baseMenu.Q<VisualElement>("BaseChests");
+            setPrimaryButton = baseMenu.Q<Button>("SetPrimaryButton");
+            setPrimaryButton.clicked += () => openBase.SetPrimaryInventory(FindShownChest());
+            baseCharactersPanel = root.Q<VisualElement>("BaseCharactersPanel");
+            baseCharacters = baseCharactersPanel.Q<VisualElement>("BaseCharacters");
+            stayInBaseButton = baseCharactersPanel.Q<Button>("StayInBaseButton");
             stayInBaseButton.clicked += () => Game.Instance.InputController.RequestStayInBase(openBase);
+            leaveBaseButton = baseCharactersPanel.Q<Button>("LeaveBaseButton");
+            leaveBaseButton.clicked += () =>
+            {
+                var character = FindShownCharacter();
+                if (character)
+                    Game.Instance.InputController.RequestReleaseFromBase(character);
+            };
             SetVisible(baseMenu, false);
             baseMenu.RegisterCallback<MouseEnterEvent>(evt => baseMenuHovered = true);
             baseMenu.RegisterCallback<MouseLeaveEvent>(evt => baseMenuHovered = false);
+            SetVisible(baseCharactersPanel, false);
+            baseCharactersPanel.RegisterCallback<MouseEnterEvent>(evt => baseCharactersHovered = true);
+            baseCharactersPanel.RegisterCallback<MouseLeaveEvent>(evt => baseCharactersHovered = false);
+
+            rowButtonsHeader = root.Q<VisualElement>("RowButtonsHeader");
+            rowButtonsHeader.Q<Button>("SwapRowsButton").clicked += SwapRows;
+            rowButtons = root.Q<VisualElement>("RowButtons");
+            for (int i = 0; i < baseRows.Length; i++)
+            {
+                int row = i;
+                rowButtons.ElementAt(i).Q<Button>("prevButton").clicked += () => StepRow(row, -1);
+                rowButtons.ElementAt(i).Q<Button>("nextButton").clicked += () => StepRow(row, 1);
+            }
         }
 
         private void ToggleBaseDropdown()
@@ -120,9 +157,13 @@ namespace Assets.Scripts.Core.Inventory
             if (openBase == pylon)
                 return;
             openBase = pylon;
-            selectedSleeper = null;
+            ClearBaseRows();
+            pylon.GetInventories(baseInventories);
+            shownPrimary = pylon.Inventory;
+            FillRows();
             baseMenuDirty = true;
             SetVisible(baseMenu, true);
+            SetVisible(baseCharactersPanel, true);
             RefreshInventoryWindow();
         }
 
@@ -138,9 +179,11 @@ namespace Assets.Scripts.Core.Inventory
             if (!openBase)
                 return;
             openBase = null;
-            selectedSleeper = null;
+            ClearBaseRows();
             baseMenuHovered = false;            // skryty panel nemusi poslat MouseLeave
+            baseCharactersHovered = false;
             SetVisible(baseMenu, false);
+            SetVisible(baseCharactersPanel, false);
             RefreshInventoryWindow();
         }
 
@@ -150,17 +193,164 @@ namespace Assets.Scripts.Core.Inventory
                 CloseBaseMenu();
         }
 
-        /// <summary>Vola se hned pri odpojeni - umirajici postava vzapeti zahodi inventar.</summary>
-        internal void CharacterLeftBase(Character3 character)
+        private void ClearBaseRows()
         {
-            if (selectedSleeper == character)
-                SelectSleeper(null);
+            baseRows.AsSpan().Clear();
+            baseInventories.Clear();
+            shownPrimary = null;
         }
 
-        private void SelectSleeper(Character3 character)
+        /// <summary>Vola baze hned pri zmene truhel a postav - umirajici vzapeti zahodi inventar.</summary>
+        internal void BaseInventoriesChanged(Base pylon)
         {
-            selectedSleeper = character;
+            if (openBase != pylon)
+                return;
+
+            (baseInventories, baseInventoriesOld) = (baseInventoriesOld, baseInventories);
+            baseInventories.Clear();
+            pylon.GetInventories(baseInventories);
+            if (shownPrimary == pylon.Inventory && AreSame(baseInventories, baseInventoriesOld))
+                return;
+
+            shownPrimary = pylon.Inventory;
+            for (int row = 0; row < baseRows.Length; row++)
+            {
+                if (baseRows[row] && !baseInventories.Contains(baseRows[row]))
+                    baseRows[row] = FindNext(baseInventoriesOld, baseRows[row], 1, baseRows[1 - row]);
+            }
+            FillRows();
+            baseMenuDirty = true;
             RefreshInventoryWindow();
+        }
+
+        private static bool AreSame(List<Inventory> a, List<Inventory> b)
+        {
+            if (a.Count != b.Count)
+                return false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i] != b[i])
+                    return false;
+            }
+            return true;
+        }
+
+        // Dalsi inventar v poradi order, ktery v bazi porad je a neni na druhem radku. Null = zadny neni.
+        private Inventory FindNext(List<Inventory> order, Inventory from, int dir, Inventory other)
+        {
+            int count = order.Count;
+            int index = order.IndexOf(from);
+            for (int i = 1; i < count; i++)
+            {
+                index = (index + dir + count) % count;
+                if (order[index] != other && baseInventories.Contains(order[index]))
+                    return order[index];
+            }
+            return null;
+        }
+
+        // Prazdne radky: nahoru primarni truhla, dolu prvni postava, kdyz nejsou, tak prvni volny v poradi.
+        private void FillRows()
+        {
+            if (!baseRows[0])
+                (baseRows[0], baseRows[1]) = (baseRows[1], null);
+            if (!baseRows[0])
+                baseRows[0] = openBase.Inventory ? openBase.Inventory : FindFree(0);
+            if (!baseRows[1])
+                baseRows[1] = FindFree(openBase.ChestCount);
+        }
+
+        // Prvni nezobrazeny inventar od start, dokola.
+        private Inventory FindFree(int start)
+        {
+            int count = baseInventories.Count;
+            for (int i = 0; i < count; i++)
+            {
+                var inv = baseInventories[(start + i) % count];
+                if (!IsInRow(inv))
+                    return inv;
+            }
+            return null;
+        }
+
+        private bool IsInRow(Inventory inv) => baseRows[0] == inv || baseRows[1] == inv;
+
+        private void StepRow(int row, int dir)
+        {
+            var next = FindNext(baseInventories, baseRows[row], dir, baseRows[1 - row]);
+            if (!next)
+                return;
+            baseRows[row] = next;
+            RefreshInventoryWindow();
+        }
+
+        private void SwapRows()
+        {
+            if (!baseRows[1])
+                return;
+            (baseRows[0], baseRows[1]) = (baseRows[1], baseRows[0]);
+            RefreshInventoryWindow();
+        }
+
+        /// <summary>Postava prave vesla do baze s otevrenym menu: ukaze jeji inventar, pokud uz videt neni.</summary>
+        internal void ShowNewSleeper(Character3 character)
+        {
+            if (!IsInRow(character.Inventory))
+                ShowInRow(1, character.Inventory);
+        }
+
+        // Truhla, ktera je videt. Horni radek ma prednost, null = zadna.
+        private Inventory FindShownChest()
+        {
+            foreach (var inv in baseRows)
+            {
+                if (inv && openBase.IsChest(inv))
+                    return inv;
+            }
+            return null;
+        }
+
+        // Postava, jejiz inventar je videt. Dolni radek ma prednost, null = zadna.
+        private Character3 FindShownCharacter()
+        {
+            for (int row = baseRows.Length - 1; row >= 0; row--)
+            {
+                for (int i = 0; i < openBase.CharacterCount; i++)
+                {
+                    var character = openBase.GetCharacter(i);
+                    if (character.Inventory == baseRows[row])
+                        return character;
+                }
+            }
+            return null;
+        }
+
+        // Uz zobrazeny inventar radky prohodi, at je na kteremkoliv.
+        private void ShowInRow(int row, Inventory inv)
+        {
+            if (!baseInventories.Contains(inv))
+                return;
+            if (IsInRow(inv))
+            {
+                SwapRows();
+            }
+            else
+            {
+                baseRows[row] = inv;
+                RefreshInventoryWindow();
+            }
+        }
+
+        // Sipky a prohozeni jsou jen v menu baze.
+        private void RefreshRowButtons()
+        {
+            SetVisible(rowButtonsHeader, openBase);
+            SetVisible(rowButtons, openBase);
+            if (!openBase)
+                return;
+            rowButtonsHeader.SetEnabled(baseRows[1]);
+            rowButtons.SetEnabled(baseInventories.Count > baseRows.Length);
+            SetVisible(rowButtons.ElementAt(1), baseRows[1]);
         }
 
         // Klavesa I s menu baze. False = menu neni otevrene, klavesa patri inventari.
@@ -197,17 +387,42 @@ namespace Assets.Scripts.Core.Inventory
 
             var ic = Game.Instance.InputController;
             SetVisible(stayInBaseButton, ic.Character);
-            stayInBaseButton.SetEnabled(ic.CanSwitchControl && !Game.Instance.IsUserPaused);
+            SetVisible(leaveBaseButton, !ic.Character);
+            bool canAct = ic.CanSwitchControl && !Game.Instance.IsUserPaused;
+            stayInBaseButton.SetEnabled(canAct);
+            leaveBaseButton.SetEnabled(canAct && FindShownCharacter());
 
             if (baseMenuDirty)
             {
                 baseMenuDirty = false;
+                RebuildChests();
                 RebuildSleepers(ic);
+            }
+            var shownChest = FindShownChest();
+            setPrimaryButton.SetEnabled(shownChest && shownChest != openBase.Inventory);
+            for (int i = 0; i < chestViews.Length; i++)
+            {
+                var chest = openBase.GetChest(i);
+                chestViews[i].Update(IsInRow(chest), chest == openBase.Inventory);
             }
             for (int i = 0; i < sleeperViews.Length; i++)
             {
                 var character = openBase.GetCharacter(i);
-                sleeperViews[i].Update(character.Status, character == selectedSleeper, true);
+                sleeperViews[i].Update(character.Status, IsInRow(character.Inventory), true);
+            }
+        }
+
+        private void RebuildChests()
+        {
+            baseChests.Clear();
+            chestViews = new ChestEntryView[openBase.ChestCount];
+            for (int i = 0; i < chestViews.Length; i++)
+            {
+                var chest = openBase.GetChest(i);
+                var view = new ChestEntryView(chest);
+                view.Entry.RegisterCallback<ClickEvent>(evt => ShowInRow(0, chest));
+                baseChests.Add(view.Entry);
+                chestViews[i] = view;
             }
         }
 
@@ -224,10 +439,38 @@ namespace Assets.Scripts.Core.Inventory
                     if (evt.clickCount == 2)
                         ic.RequestReleaseFromBase(character);
                     else
-                        SelectSleeper(character);
+                        ShowInRow(1, character.Inventory);
                 });
                 baseCharacters.Insert(0, view.Entry);   // row-reverse, viz RebuildStatusRow
                 sleeperViews[i] = view;
+            }
+        }
+
+        /// <summary>Polozka truhly v menu baze: ikona a jmeno.</summary>
+        private sealed class ChestEntryView
+        {
+            public readonly VisualElement Entry;
+
+            public ChestEntryView(Inventory chest)
+            {
+                Entry = new VisualElement();
+                Entry.AddToClassList("StatusEntry");
+                var left = new VisualElement();
+                left.AddToClassList("StatusLeft");
+                var icon = new VisualElement();
+                icon.AddToClassList("StatusIcon");
+                icon.style.backgroundImage = new StyleBackground(chest.Icon);
+                left.Add(icon);
+                var nameLabel = new UiLabel(chest.Name);
+                nameLabel.AddToClassList("StatusName");
+                left.Add(nameLabel);
+                Entry.Add(left);
+            }
+
+            public void Update(bool selected, bool primary)
+            {
+                Entry.EnableInClassList(StatusEntrySelectedClass, selected);
+                Entry.EnableInClassList("BaseChestPrimary", primary);
             }
         }
 

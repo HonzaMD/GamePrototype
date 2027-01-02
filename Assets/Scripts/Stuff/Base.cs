@@ -13,7 +13,7 @@ using UnityEngine;
 namespace Assets.Scripts.Stuff
 {
     [RequireComponent(typeof(PlaceableSibling))]
-    public class Base : MonoBehaviour, IHasCleanup, IActiveObject1Sec, IHasAfterMapPlaced, IInteractive, IControllable
+    public class Base : MonoBehaviour, IHasCleanup, IActiveObject1Sec, IHasAfterMapPlaced, IInteractive, IControllable, IHasInventory
     {
         private const int refreshSpaceInterval = 6;
         private const float InteractReach = 5f;     // od stredu ArmSphere ke stredu pylonu, v XY
@@ -26,6 +26,7 @@ namespace Assets.Scripts.Stuff
 
         private static readonly EnclosedSpaceFinder spaceFinder = new();
         private static readonly List<Placeable> ignoredSelf = new();
+        private static readonly List<Inventory> inventoriesBuff = new();
 
         private Placeable placeable;
         private readonly List<int> spaceCells = new();      // posledni uzavreny prostor, zustava i kdyz uz IsEnclosed neplati
@@ -37,6 +38,7 @@ namespace Assets.Scripts.Stuff
         private readonly List<CharacterRec> characters = new();
         private readonly List<BedRec> beds = new();
         private readonly List<ChestRec> chests = new();
+        private Inventory primaryInventory;     // jedna z chests, null = zadna truhla v bazi neni. Linky ma na vsechny inventare v bazi
 
         public Placeable Placeable => placeable;
         public Map.Map ActiveMap => placeable.GetMap();
@@ -44,6 +46,12 @@ namespace Assets.Scripts.Stuff
         public int CharacterCount => characters.Count;
         public int BedCount => beds.Count;
         public Character3 GetCharacter(int index) => characters[index].Character;
+        public int ChestCount => chests.Count;
+        public Inventory GetChest(int index) => chests[index].Inventory.Inventory;
+
+        /// <summary>Primarni truhla. Kdo k ni ma pristup pres pylon, tomu slouzi jako sklad baze.</summary>
+        public Inventory Inventory => primaryInventory;
+        string IHasInventory.BaseName => Name;
 
         Transform IControllable.CameraAnchor => transform;
         Vector2 IControllable.CameraPosition => placeable.Center;
@@ -96,6 +104,7 @@ namespace Assets.Scripts.Stuff
             else if (ksid.IsChildOfOrEq(Ksid.Chest))
             {
                 RemoveRecord(chests, connectable);
+                RefreshInventories();       // hned, umirajici truhla vzapeti zahodi inventar
             }
             else
             {
@@ -103,7 +112,7 @@ namespace Assets.Scripts.Stuff
                 var character = connectable.Placeable.GetComponent<Character3>();
                 RemoveRecord(characters, connectable);
                 character.Status.SetSleepState(MetabolicState.Sleep);
-                Game.Instance.Hud.CharacterLeftBase(character);
+                RefreshInventories();
                 Game.Instance.InputController.AddCharacter(character);
             }
         }
@@ -119,7 +128,62 @@ namespace Assets.Scripts.Stuff
             var rec = new CharacterRec { Character = character, ChPlaceable = item, Connectable = connectable, Bed = place.Bed };
             characters.Add(rec);
             UpdateSleepState(rec);
+            RefreshInventories();
             Game.Instance.InputController.RemoveCharacter(character);
+        }
+
+        /// <summary>Inventare vsech truhel a pak vsech postav v bazi.</summary>
+        internal void GetInventories(List<Inventory> output)
+        {
+            foreach (var rec in chests)
+                output.Add(rec.Inventory.Inventory);
+            foreach (var rec in characters)
+                output.Add(rec.Character.Inventory);
+        }
+
+        internal bool IsChest(Inventory inventory)
+        {
+            foreach (var rec in chests)
+            {
+                if (rec.Inventory.Inventory == inventory)
+                    return true;
+            }
+            return false;
+        }
+
+        internal void SetPrimaryInventory(Inventory chest)
+        {
+            if (!IsChest(chest))
+                return;
+            ChangePrimaryInventory(chest);
+            RefreshInventories();
+        }
+
+        private void ChangePrimaryInventory(Inventory chest)
+        {
+            if (primaryInventory && primaryInventory != chest)
+            {
+                inventoriesBuff.Clear();
+                primaryInventory.UpdateLinks(inventoriesBuff);      // stara primarni truhla uz nikam nevidi
+            }
+            primaryInventory = chest;
+        }
+
+        // Vola se pri kazde zmene truhel a postav.
+        private void RefreshInventories()
+        {
+            if (!IsChest(primaryInventory))
+                ChangePrimaryInventory(chests.Count > 0 ? GetChest(0) : null);
+
+            if (primaryInventory)
+            {
+                inventoriesBuff.Clear();
+                GetInventories(inventoriesBuff);
+                inventoriesBuff.Remove(primaryInventory);
+                primaryInventory.UpdateLinks(inventoriesBuff);
+                inventoriesBuff.Clear();
+            }
+            Game.Instance.Hud.BaseInventoriesChanged(this);
         }
 
         /// <summary>Najde volnou postel pro postavu, ktera do baze teprve prijde. Pri neuspechu je v problem text hlasky.</summary>
@@ -292,6 +356,7 @@ namespace Assets.Scripts.Stuff
             spaceCells.AddRange(cells);
             foreach (var item in items)
                 AddItem(item);
+            RefreshInventories();
         }
 
         /// <summary>Postele a truhly v danych bunkach, ktere jeste nepatri zadne bazi.</summary>
@@ -338,6 +403,9 @@ namespace Assets.Scripts.Stuff
                 AddItem(item);
             items.Return();
             RefreshBeds();
+            RefreshInventories();
+            if (primaryInventory)
+                primaryInventory.BalanceAll();
         }
 
         private void AddItem(Placeable item)
