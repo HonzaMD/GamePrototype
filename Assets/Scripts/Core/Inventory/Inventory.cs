@@ -535,6 +535,35 @@ namespace Assets.Scripts.Core.Inventory
             return true;
         }
 
+        /// <summary>Najde napric linky prvni jidlo, ktere consumer umi snist a ktere jde odebrat pres TryConsume.</summary>
+        public bool TryFindFood(Ksid consumer, out Label key, out FoodValue food)
+        {
+            foreach (var inv in links)
+            {
+                if (TryFindFood(inv.quickAccess.AsSpan(), consumer, out key, out food) || TryFindFood(inv.slots.AsSpan(), consumer, out key, out food))
+                    return true;
+            }
+            key = null;
+            food = default;
+            return false;
+        }
+
+        private bool TryFindFood(Span<Slot> slots, Ksid consumer, out Label key, out FoodValue food)
+        {
+            foreach (ref var slot in slots)
+            {
+                if (slot.Key != null && !slot.IsLiveObj && slot.Key.KsidGet.IsChildOfOrEq(Ksid.Food)
+                    && Game.Instance.FoodTable.TryGet(slot.Key.KsidGet, consumer, out food) && CountConsumable(slot.Key) > 0)
+                {
+                    key = slot.Key;
+                    return true;
+                }
+            }
+            key = null;
+            food = default;
+            return false;
+        }
+
         // Kolik kusu (jen v tomhle inventari, bez linku) ma Ksid potomkem ksid. Pocita i aktivni kus.
         public int CountKsid(Ksid ksid) => CountKsid(quickAccess.AsSpan(), ksid) + CountKsid(slots.AsSpan(), ksid);
 

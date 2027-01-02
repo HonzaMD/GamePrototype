@@ -508,7 +508,7 @@ public class Character3 : ChLegsArms, IHasInventory, IControllable
 
     public void Shit()
     {
-        if (!Status.Shit(50))
+        if (!Status.Shit(Status.ShitAmount))
         {
             Announce(Announcements.CantDoNow, AnnounceStyle.Warning);
             return;

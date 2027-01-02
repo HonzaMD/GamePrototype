@@ -36,9 +36,10 @@ namespace Assets.Scripts.Bases
         public bool NeedSleep => SleepEnergy <= 20;
         public bool NeedSleepCriticly => SleepEnergy <= 0 && Energy < 20;
         public bool CanWakeUp => SleepEnergy >= 10;
-        public bool NeedShit => Waste >= 50;
+        public bool NeedShit => Waste >= ShitAmount;
         public bool IsOverEated => OverEated > 10;
 
+        public const float ShitAmount = 50;     // kolik Waste odebere jeden bobek
         private const float foodToEnergy = 10;
 
         void Awake()

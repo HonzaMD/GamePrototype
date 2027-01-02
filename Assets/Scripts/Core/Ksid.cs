@@ -94,6 +94,7 @@ namespace Assets.Scripts.Core
         BasePylon,
         BaseWall,
         BaseItem,
+        Food,
     }
 
     public static class KsidX

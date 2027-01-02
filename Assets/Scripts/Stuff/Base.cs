@@ -385,6 +385,24 @@ namespace Assets.Scripts.Stuff
                     AnnounceEnclosed(enclosed);
                 SetEnclosed(enclosed);
                 RefreshItems(map);
+                if (primaryInventory)
+                {
+                    CharacterCare();        // pred BalanceAll, at hladovi dostanou jidlo driv, nez se rozda do zasob
+                    primaryInventory.BalanceAll();
+                }
+            }
+        }
+
+        // Nakrmi hladove a odnese bobky do primarni truhly. Kazdemu nejvys jeden kus od kazdeho.
+        private void CharacterCare()
+        {
+            foreach (var rec in characters)
+            {
+                var status = rec.Character.Status;
+                if (status.Hungry && primaryInventory.TryFindFood(rec.ChPlaceable.Ksid, out var key, out var food) && primaryInventory.TryConsume(key, 1))
+                    status.Eat(food.Energy, food.Waste);
+                if (status.NeedShit && status.Shit(Status.ShitAmount))
+                    primaryInventory.StoreProto(Game.Instance.PrefabsStore.Shit);
             }
         }
 
@@ -404,8 +422,6 @@ namespace Assets.Scripts.Stuff
             items.Return();
             RefreshBeds();
             RefreshInventories();
-            if (primaryInventory)
-                primaryInventory.BalanceAll();
         }
 
         private void AddItem(Placeable item)

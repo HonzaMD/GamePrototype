@@ -206,6 +206,8 @@ namespace Assets.Scripts.Core
 
                 (Ksid.GrassLive, Ksid.Grass),
                 (Ksid.GrassCutOff, Ksid.Grass),
+
+                (Ksid.Fruit, Ksid.Food),
             })
         {
         }
